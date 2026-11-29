@@ -15,6 +15,11 @@ on:
         default: preview
         type: choice
         options: [preview, production]
+      new_keystore:
+        description: "署名の鍵がまだ無いとき（パッケージ名を変えた直後など）だけオン：EASに新しい鍵を作ってからビルド"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write   # できたファイルを「Releases」に置くため
@@ -67,7 +72,26 @@ jobs:
           OUT="KoePacer-v${VER}-${PROFILE}-${GITHUB_RUN_NUMBER}.${EXT}"
           echo "OUT=$OUT" >> "$GITHUB_ENV"
           echo "VER=$VER" >> "$GITHUB_ENV"
-          eas build --platform android --profile "$PROFILE" --local --non-interactive --output "$OUT"
+          if [ "${{ inputs.new_keystore }}" = "true" ]; then
+            # 鍵が無いと --non-interactive では作れないので、対話式で動かして質問に自動で「はい」と答える
+            sudo apt-get install -y -qq expect >/dev/null
+            export OUT
+            cat > /tmp/eas-build.exp <<'EXP'
+          set timeout -1
+          spawn eas build --platform android --profile $env(PROFILE) --local --output $env(OUT)
+          expect {
+            -re {Generate a new Android Keystore\?} { send "y\r"; exp_continue }
+            -re {\(Y/n\)} { send "y\r"; exp_continue }
+            -re {\(y/N\)} { send "y\r"; exp_continue }
+            eof
+          }
+          set r [wait]
+          exit [lindex $r 3]
+          EXP
+            expect /tmp/eas-build.exp
+          else
+            eas build --platform android --profile "$PROFILE" --local --non-interactive --output "$OUT"
+          fi
 
       - name: できたファイルを Releases に置く
         env:

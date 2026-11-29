@@ -437,7 +437,8 @@ td{border-bottom:1px solid var(--hair)}
   function ja(sec){sec=Math.round(Math.abs(sec));var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60,o='';
     if(LANG==='en'){var a=[]; if(h)a.push(h+(h===1?' hour':' hours')); if(m)a.push(m+(m===1?' minute':' minutes')); if(s||!a.length)a.push(s+(s===1?' second':' seconds')); return a.join(' ');}
     if(h)o+=h+'時間'; if(m)o+=m+'分'; if(s||!o)o+=s+'秒'; return o;}
-  function mins(sec){var m=Math.round(sec/60); return (m>0?tr('＋','+'):m<0?'−':'±')+Math.abs(m)+tr('分',' min');}
+  // 「＋30分」が「分」だけ改行されないよう、間に改行しない印（U+2060）・改行しない空白（U+00A0）を入れる
+  function mins(sec){var m=Math.round(sec/60); return (m>0?tr('＋','+'):m<0?'−':'±')+'\u2060'+Math.abs(m)+tr('\u2060分','\u00A0min');}
   function kmLabel(k){var r=Math.round(k*10)/10; return (r%1===0?r.toFixed(0):r.toFixed(1));}
   function dist(){var d=DISTS.find(function(x){return x.id===S.dist;}); return d.id==='custom'?Object.assign({},d,{km:S.customKm}):d;}
 
@@ -600,7 +601,7 @@ td{border-bottom:1px solid var(--hair)}
     if(v==='v-ready')openReady(); if(R&&!R.finished){if(R.pausedAt)renderPause(); tick(); if(v==='v-change')renderChange();} if(R&&R.finished)renderResult(); lastSync=''; syncNative();}
 
   /* ---------- 設定（⚙） ---------- */
-  var VER='0.11.4';
+  var VER='0.11.5';
   function openSettings(){renderLangPills(); $('speedCard').style.display=R?'none':'flex'; $('verTxt').textContent=VER; $('sheet').hidden=false; $('sheet').scrollTop=0; if(NATIVE)post({type:'sheet',open:true});}
   function closeSettings(){$('sheet').hidden=true; if(NATIVE)post({type:'sheet',open:false});}
   document.addEventListener('click',function(e){if(e.target.closest('[data-open-settings]'))openSettings();});

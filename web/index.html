@@ -142,6 +142,11 @@ td{border-bottom:1px solid var(--hair)}
 .gear{width:44px;height:44px;flex-shrink:0;border-radius:22px;border:1px solid var(--line);background:var(--chip);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .sheet{position:fixed;inset:0;z-index:50;overflow:auto;background:var(--bgveil);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .sheet[hidden]{display:none}
+.probadge{display:inline-block;background:var(--dark);color:var(--gold);font-family:'Inter',sans-serif;font-weight:900;font-size:11px;letter-spacing:.08em;border-radius:6px;padding:2px 6px;vertical-align:middle}
+.lockp{border:1px dashed var(--ink)!important;background:transparent!important;color:var(--ink);min-height:44px;padding:0 14px;font-size:13px}
+.lockc{cursor:pointer;white-space:nowrap}
+.proList{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.proList li.hit{font-weight:900}
 .sheetin{max-width:520px;margin:0 auto;padding:18px 16px 32px;display:flex;flex-direction:column;gap:12px}
 </style>
 </head>
@@ -173,6 +178,11 @@ td{border-bottom:1px solid var(--hair)}
       <div class="tbox"><input id="gm" type="number" inputmode="numeric" min="0" max="59"><label for="gm">分</label></div>
       <div class="tbox"><input id="gs" type="number" inputmode="numeric" min="0" max="59"><label for="gs">秒</label></div>
     </div>
+    <div class="row" id="goalStep" style="display:none;justify-content:center;gap:12px">
+      <button class="step" type="button" id="gDown" style="width:auto;padding:0 16px">−10分</button>
+      <button class="step" type="button" id="gUp" style="width:auto;padding:0 16px">＋10分</button>
+    </div>
+    <button class="pill lockp" type="button" data-pro="sec" id="lockSec" style="display:none"><span class="probadge">PRO</span> 🔒 秒まで入力（3:29:59 など）</button>
     <div class="pills c4" id="quickPills"></div>
     <div class="row"><span class="small">平均ペース</span><span><span class="num" style="font-size:26px" id="avgPace">-</span> <span data-u="p">/km</span></span></div>
   </div>
@@ -201,6 +211,7 @@ td{border-bottom:1px solid var(--hair)}
       <span style="font-weight:700;font-size:13px" id="planDiff">-</span>
     </div>
     <button class="ghost" type="button" id="resetAdj">微調整をリセット</button>
+    <button class="pill lockp" type="button" data-pro="seg" id="lockSeg" style="display:none"><span class="probadge">PRO</span> 🔒 <span id="lockSegTxt">5kmごとにペースを調整</span></button>
   </div>
   <div class="card">
     <h2 id="schedH">タイムスケジュール（1kmごと）</h2>
@@ -334,6 +345,11 @@ td{border-bottom:1px solid var(--hair)}
 <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-sheet" hidden>
  <div class="sheetin">
   <div class="row"><h1 id="t-sheet" style="font-size:24px">設定</h1><button class="ghost" type="button" id="closeSettings" style="min-height:44px;padding:0 18px">✕ 閉じる</button></div>
+  <div class="card" id="proCard">
+    <h2><span class="probadge">PRO</span> <span id="proCardH">KoePacer Pro</span></h2>
+    <span class="small" id="proCardTxt">ウルトラ・目標を秒まで・関門の時刻など</span>
+    <button class="ghost" type="button" id="proCardBtn" data-pro="card">Proでできることを見る</button>
+  </div>
   <div class="card">
     <h2>画面の明るさ</h2>
     <div class="pills c3" id="themePills"></div>
@@ -373,9 +389,17 @@ td{border-bottom:1px solid var(--hair)}
     <div class="pills c3" id="speedPills"></div>
   </div>
 
+  <div class="card" id="devCard" style="display:none">
+    <h2>開発者用</h2>
+    <div class="row">
+      <div><div style="font-size:14px;font-weight:700">無料版で見る</div><div class="small">テスト版はすべての機能が使えます。オンにすると、無料版の見え方になります</div></div>
+      <button class="switch" type="button" role="switch" id="devFreeSw" aria-checked="false" aria-label="無料版で見る"><span></span></button>
+    </div>
+  </div>
   <div class="card">
     <h2>アプリについて</h2>
     <div class="row"><span class="small">バージョン</span><span style="font-weight:700" id="verTxt">-</span></div>
+    <button class="ghost" type="button" id="restoreBtn2">購入を復元</button>
     <button class="ghost" type="button" data-url="https://makatomakerapps.github.io/koepacer/privacy/">プライバシーポリシー</button>
     <button class="ghost" type="button" data-url="mailto:makatomakerapps@gmail.com?subject=KoePacer">お問い合わせ（メール）</button>
     <span class="small">makatomaker ・ makatomakerapps@gmail.com</span>
@@ -385,6 +409,29 @@ td{border-bottom:1px solid var(--hair)}
  </div>
 </div>
 
+<div id="proSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="t-pro" hidden>
+ <div class="sheetin">
+  <div class="row"><h1 id="t-pro" style="font-size:24px"><span class="probadge" style="font-size:14px">PRO</span> KoePacer Pro</h1><button class="ghost" type="button" id="proClose" style="min-height:44px;padding:0 18px">✕ 閉じる</button></div>
+  <p class="note" id="proHit" style="margin:0;display:none"></p>
+  <div class="card">
+    <h2>Proでできること</h2>
+    <ul class="proList" id="proList"></ul>
+  </div>
+  <div class="card" id="proBuyCard">
+    <div class="row"><span style="font-size:15px;font-weight:700">買い切り</span><span class="num" style="font-size:26px" id="proPrice">800円</span></div>
+    <span class="small">一度買えばずっと使えます。レース中は電波がなくても動きます。</span>
+    <button class="big" type="button" id="buyBtn">Proにする</button>
+    <p class="small" id="proMsg" style="margin:0;display:none"></p>
+    <button class="ghost" type="button" id="restoreBtn">購入を復元</button>
+  </div>
+  <div class="card" id="proOwned" style="display:none">
+    <h2>✓ Proをご利用中です</h2>
+    <span class="small">ありがとうございます。すべての機能が使えます。</span>
+  </div>
+  <p class="note" id="proRace" style="margin:0;display:none">レース中は購入できません。レースのあとで購入できます。</p>
+  <button class="ghost" type="button" id="proLater">いまはしない</button>
+ </div>
+</div>
 
 <script>
 (function(){
@@ -410,6 +457,20 @@ td{border-bottom:1px solid var(--hair)}
   var MAXKM=200; // ウルトラ（120kmなど）にも対応
   var S={dist:'full',customKm:30,goal:14400,interval:5,speed:1,voice:true,lock:true,notify:true,chime:true,theme:'auto',profile:'even',adj:{}};
   var R=null; // race
+  // Pro（有料版・買い切り）。テスト版はすべての機能が使える（開発者用の「無料版で見る」で無料版を確かめる）
+  var PRO_TEST_UNLOCK=true, PROKEY='koePro';
+  var PRO={bought:false,devFree:false,price:'',ready:false,busy:false};
+  try{var pro0=JSON.parse(localStorage.getItem(PROKEY)||'null'); if(pro0){PRO.bought=!!pro0.bought; PRO.devFree=!!pro0.devFree;}}catch(e){}
+  function saveProState(){try{localStorage.setItem(PROKEY,JSON.stringify({bought:PRO.bought,devFree:PRO.devFree}));}catch(e){}}
+  function isPro(){return PRO.bought||(PRO_TEST_UNLOCK&&!PRO.devFree);}
+  // 無料版の目標タイムは10分きざみ。ハーフ・10kmのすぐ選べるタイムも10分きざみにする
+  var FREE_QUICK={half:[['1:40',6000],['2:00',7200],['2:20',8400],['2:40',9600]],'10k':[['40分',2400,'40 min'],['50分',3000,'50 min'],['60分',3600,'60 min'],['70分',4200,'70 min']]};
+  // 無料版の範囲に合わせる（レース中は変えない）：距離は3つ、目標は10分きざみ、5kmごとの調整なし
+  function enforceFree(){if(isPro()||(R&&!R.finished))return false; var ch=false;
+    if(S.dist==='custom'){S.dist='full'; S.goal=14400; ch=true;}
+    var g=Math.max(600,Math.min(48*3600,Math.round(S.goal/600)*600)); if(g!==S.goal){S.goal=g; ch=true;}
+    if(S.adj&&Object.keys(S.adj).length){S.adj={}; ch=true;}
+    if(ch)save(); return ch;}
   var showRemain=false, wakeLock=null, tickTimer=null;
 
   function $(id){return document.getElementById(id);}
@@ -429,7 +490,7 @@ td{border-bottom:1px solid var(--hair)}
     return o;}
   function syncNative(){if(!NATIVE)return;
     var m={type:'schedule',running:false};
-    if(R&&!R.finished){m={type:'schedule',running:true,lang:LANG,voice:!!S.voice,notify:S.notify!==false,chime:S.chime!==false,lock:S.lock!==false,race:R.race||R.start,start:R.start,items:R.pausedAt?[]:(R.reserved?[{ms:0,text:tr('スタートの時刻になりました。計測を始めます。','It is start time. Timing has started.'),title:tr('スタート','Start'),body:tr('計測を始めました','Timing started'),point:-1}]:[]).concat(R.times.map(function(tt,i){return {ms:Math.round(tt/R.speed*1000),text:annText(i),title:noteTitle(i),body:noteBody(i),point:i};}))};}
+    if(R&&!R.finished){m={type:'schedule',running:true,lang:LANG,voice:!!S.voice,notify:S.notify!==false,chime:S.chime!==false,lock:S.lock!==false,race:R.race||R.start,start:R.start,items:R.pausedAt?[]:(R.reserved?[{ms:0,text:tr('スタートの時刻になりました。計測を始めます。','It is start time. Timing has started.'),title:tr('スタート','Start'),body:tr('計測を始めました','Timing started'),point:-1}]:[]).concat(R.times.map(function(tt,i){return {ms:Math.round(tt/R.speed*1000),text:annText(i),title:noteTitle(i),body:noteBody(i),point:isPro()?i:-1};}))};}
     var j=JSON.stringify(m); if(j===lastSync)return; lastSync=j; post(m);}
 
   function fmt(sec,forceH){sec=Math.round(Math.abs(sec));var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;
@@ -506,13 +567,16 @@ td{border-bottom:1px solid var(--hair)}
   setInterval(function(){if((S.theme||'auto')==='auto'){applyTheme.sent=1; applyTheme();}},60000);
   try{if(mq){if(mq.addEventListener)mq.addEventListener('change',applyTheme); else mq.addListener(applyTheme);}}catch(e){}
   function renderSetup(){
+    enforceFree(); var pro=isPro();
     var d=dist();
-    pills($('distPills'),DISTS.map(function(x){return Object.assign({},x,{label:tr(x.label,x.en)});}),S.dist,function(it){S.dist=it.id; S.adj={}; if(it.id!=='custom')S.goal=it.def; else S.goal=Math.round(S.goal/dist().km*S.customKm)||10800; save(); renderSetup();});
+    pills($('distPills'),DISTS.map(function(x){return Object.assign({},x,{label:(!pro&&x.id==='custom'?'🔒':'')+tr(x.label,x.en)});}),S.dist,function(it){if(!pro&&it.id==='custom'){openPro('dist');return;} S.dist=it.id; S.adj={}; if(it.id!=='custom')S.goal=it.def; else S.goal=Math.round(S.goal/dist().km*S.customKm)||10800; save(); renderSetup();});
     $('kmRow').classList.toggle('on',S.dist==='custom');
     if(document.activeElement!==$('kmInput'))$('kmInput').value=Math.round(S.customKm/UK()*10)/10;
-    var g=S.goal; [['gh',Math.floor(g/3600)],['gm',Math.floor(g%3600/60)],['gs',g%60]].forEach(function(p){if(document.activeElement!==$(p[0]))$(p[0]).value=p[1];});
-    var qp=$('quickPills'); qp.style.display=d.quick.length?'grid':'none';
-    pills(qp,d.quick.map(function(q){return {id:q[1],label:tr(q[0],q[2]||q[0])};}),S.goal,function(it){S.goal=it.id; save(); renderSetup();});
+    var g=S.goal; [['gh',Math.floor(g/3600)],['gm',Math.floor(g%3600/60)],['gs',g%60]].forEach(function(p){if(document.activeElement!==$(p[0]))$(p[0]).value=p[1]; $(p[0]).readOnly=!pro;});
+    $('goalStep').style.display=pro?'none':'flex'; $('lockSec').style.display=pro?'none':'block';
+    var qq=(!pro&&FREE_QUICK[d.id])||d.quick;
+    var qp=$('quickPills'); qp.style.display=qq.length?'grid':'none';
+    pills(qp,qq.map(function(q){return {id:q[1],label:tr(q[0],q[2]||q[0])};}),S.goal,function(it){S.goal=it.id; save(); renderSetup();});
     pills($('intPills'),(isMi()?[{id:5,label:tr('5マイルごと','Every 5 mi')},{id:1,label:tr('1マイルごと','Every mile')}]:[{id:5,label:tr('5kmごと','Every 5K')},{id:1,label:tr('1kmごと','Every 1K')}]),S.interval,function(it){S.interval=it.id; save(); renderSetup();});
     pills($('speedPills'),[{id:1,label:tr('実際の速さ','Real time')},{id:10,label:tr('10倍速','10x')},{id:60,label:tr('60倍速','60x')}],S.speed,function(it){S.speed=it.id; save(); renderSetup();});
     $('voiceSw').setAttribute('aria-checked',String(S.voice));
@@ -526,21 +590,27 @@ td{border-bottom:1px solid var(--hair)}
     var sp=segPlan(), sr='', cum=0;
     sp.edges.forEach(function(e,i){cum+=sp.paces[i]*sp.lens[i]; var from=i?sp.edges[i-1]:0, short=sp.lens[i]<5*UK()-0.01;
       var lab=(i===sp.edges.length-1&&short)?dl(from)+'–G':dl(from)+'–'+dl(e);
+      if(!pro){sr+='<tr><td style="font-size:13px">'+lab+'</td><td class="num" style="text-align:center;font-size:18px">'+fmt(pv(sp.paces[i]))+'</td><td class="r num" style="font-size:18px">'+fmt(cum,cum>=3600)+'</td></tr>'; return;}
       sr+='<tr><td style="font-size:13px">'+lab+'</td><td style="text-align:center;white-space:nowrap"><button class="step" type="button" data-seg="'+i+'" data-d="-5" aria-label="'+lab+tr('を5秒速く',' 5 s faster')+'" style="width:40px;height:40px;font-size:18px">−</button> <input class="paceIn" type="text" inputmode="numeric" data-pace="'+i+'" value="'+fmt(pv(sp.paces[i]))+'" aria-label="'+lab+tr('のペース（例 541 で 5分41秒）',' pace (e.g. 541 = 5:41)')+'"> <button class="step" type="button" data-seg="'+i+'" data-d="5" aria-label="'+lab+tr('を5秒遅く',' 5 s slower')+'" style="width:40px;height:40px;font-size:18px">＋</button></td><td class="r num" style="font-size:18px">'+fmt(cum,cum>=3600)+'</td></tr>';});
     $('segBody').innerHTML=sr;
+    $('resetAdj').style.display=pro?'block':'none'; $('lockSeg').style.display=pro?'none':'block';
+    $('lockSegTxt').textContent=isMi()?tr('5マイルごとにペースを調整','Adjust pace every 5 mi'):tr('5kmごとにペースを調整','Adjust pace every 5 km');
     $('planGoal').textContent=fmt(sp.total,true);
     var df=Math.round(sp.total-S.goal);
     $('planDiff').textContent=Math.abs(df)<1?tr('目標どおり','On goal'):(df>0?tr('目標より '+fmt(df)+' 遅い',fmt(df)+' slower than goal'):tr('目標より '+fmt(-df)+' 速い',fmt(-df)+' faster than goal'));
     $('planDiff').style.color=Math.abs(df)<1?'var(--ok)':(df>0?'var(--slow)':'var(--fast)');
     var p=plan(), ks=kmSchedule(), base=startBase(), rows='', said={};
     p.edges.forEach(function(e){said[Math.round(e*1000)]=1;});
+    if(base!==null)rows+='<tr><td><span style="opacity:0">●</span> '+tr('スタート','Start')+'</td><td class="r num" style="font-size:17px">0:00</td><td class="r num" style="font-size:17px">'+clockAt(base,0,true)+'</td></tr>';
     ks.edges.forEach(function(e,i){var last=i===ks.edges.length-1, on=said[Math.round(e*1000)];
-      rows+='<tr><td>'+(on?'<b>●</b> ':'<span style="opacity:0">●</span> ')+(last?tr('ゴール（'+dU(e)+'）','Finish ('+dU(e)+')'):dU(e))+'</td><td class="r num" style="font-size:17px">'+fmt(ks.times[i],ks.times[i]>=3600)+'</td><td class="r num" style="font-size:17px">'+(base===null?'-':clockAt(base,ks.times[i],true))+'</td></tr>';});
+      rows+='<tr><td>'+(on?'<b>●</b> ':'<span style="opacity:0">●</span> ')+(last?tr('ゴール（'+dU(e)+'）','Finish ('+dU(e)+')'):dU(e))+'</td><td class="r num" style="font-size:17px">'+fmt(ks.times[i],ks.times[i]>=3600)+'</td><td class="r num" style="font-size:17px">'+(base===null?'-':(!pro&&!last)?'<span class="lockc" data-pro="sched">🔒</span>':clockAt(base,ks.times[i],true))+'</td></tr>';});
     $('planBody').innerHTML=rows;
     if(document.activeElement!==$('startClock'))$('startClock').value=S.startClock||'';
   }
-  function readTime(){var h=+$('gh').value||0,m=+$('gm').value||0,s=+$('gs').value||0; S.goal=Math.max(60,Math.min(48*3600,h*3600+m*60+s)); save(); renderSetup();}
-  ['gh','gm','gs'].forEach(function(id){$(id).addEventListener('change',readTime);});
+  function readTime(){if(!isPro())return; var h=+$('gh').value||0,m=+$('gm').value||0,s=+$('gs').value||0; S.goal=Math.max(60,Math.min(48*3600,h*3600+m*60+s)); save(); renderSetup();}
+  ['gh','gm','gs'].forEach(function(id){$(id).addEventListener('change',readTime); $(id).addEventListener('click',function(){if(!isPro())openPro('sec');});});
+  function stepGoal(dv){S.goal=Math.max(600,Math.min(48*3600,Math.round(S.goal/600)*600+dv)); save(); renderSetup();}
+  $('gDown').addEventListener('click',function(){stepGoal(-600);}); $('gUp').addEventListener('click',function(){stepGoal(600);});
   // ペースの直接入力：「5:41」「541」「5.41」のどれでも 5分41秒
   function parsePace(v){v=String(v).trim().replace(/[：．。.]/g,':'); var m=v.match(/^(\d{1,2}):(\d{1,2})$/);
     if(!m){var d=v.replace(/\D/g,''); if(d.length<3||d.length>4)return null; m=[0,d.slice(0,d.length-2),d.slice(-2)];}
@@ -564,7 +634,7 @@ td{border-bottom:1px solid var(--hair)}
   $('testVoice').addEventListener('click',function(){audioCtx(); var keep=S.voice; S.voice=true; sayChime(isMi()?tr('5マイル予定地点です。次の5マイルも9分09秒で行きましょう。','You should be at 5 miles now. Keep 9:09 per mile for the next 5 miles.'):tr('5キロ予定地点です。次の5キロも5分41秒で行きましょう。','You should be at 5 K now. Keep 5:41 per kilometer for the next 5 K.')); S.voice=keep;});
 
 
-  var EN_UI={"設定": "Settings", "GPSは使わず、時間だけで「◯km予定地点です」と読み上げます。画面をつけたまま使ってください。": "No GPS. Using time alone, it calls out where you should be on your plan. Keep the screen on.", "距離": "Distance", "1km減らす": "1 km less", "距離（km）": "Distance (km)", "1km増やす": "1 km more", "目標タイム": "Goal time", "時間": "h", "分": "m", "秒": "s", "平均ペース": "Average pace", "読み上げ": "Voice calls", "声で知らせる": "Voice calls", "スマホの読み上げ機能を使います": "Uses your phone's text-to-speech", "予定地点の前に合図の音": "Chime before each call", "「ピロン♪」と鳴ってから読み上げます": "A short chime plays before the voice", "声をテストする": "Test the voice", "ペース配分（5kmごと）": "Pacing (per 5 km)", "区間": "Section", "ペース /km": "Pace /km", "通過予定": "Plan", "このプランのゴール": "Finish with this plan", "微調整をリセット": "Reset adjustments", "タイムスケジュール（1kmごと）": "Time schedule (every 1 km)", "スタート時刻（号砲）": "Start time (gun)", "スタート時刻を入れると、各地点の予定時刻が出ます。関門の確認に使えます。": "Enter the start time to see the planned clock time at each point. Handy for cutoffs. ", "は読み上げる地点です": " = voice call point", "地点": "Point", "経過タイム": "Elapsed", "予定時刻": "Clock time", "設定完了": "Done", "経過時間": "Elapsed", "最初の読み上げ": "First call", "予定地点": "", "スタートの準備ができました": "Ready to start", "号砲が鳴ったら「スタート」をタップ": "Tap \"Start\" when the gun goes off", "スタートラインで押すとネットタイム基準": "Tap at the start line for net time", "画面はつけたまま（この試作は画面が消えると止まることがあります）": "Keep the screen on (this web preview may stop when the screen turns off)", "設定を保存しました。当日このページを開くと、この画面から始まります（同じスマホ・同じブラウザで開いてください）。": "Settings saved. Open this page on race day to start here (same phone and browser).", "スタート": "Start", "号砲の時刻からスタート": "Start from the gun time", "スタートを押し忘れたとき、途中でアプリが止まって記録が消えたとき、あらかじめ予約したいときに。号砲の時刻から計測して、今の位置から読み上げます。": "If you forgot to tap Start, lost your record when the app stopped, or want to book the start ahead. Timing counts from the gun, and calls resume from where you should be now.", "号砲の時刻": "Gun time", "設定に戻る": "Back to setup", "走行中": "Running", "経過時間と残り時間を切り替え": "Switch elapsed / remaining", "経過時間 ⇄ タップで切替": "Elapsed ⇄ tap to switch", "いまの予定位置": "Where you should be", "次の読み上げ": "Next call", "まで あと": " in", "予定との差（申告なし＝予定どおり）": "Vs plan (no report = on plan)", "← 速い": "← ahead", "予定どおり": "on plan", "遅い →": "behind →", "予定どおりなら何もしなくてOK。距離看板とずれたときだけ下のボタンで申告": "On plan? Do nothing. Only when the distance marker does not match, report with the button below", "今の区間の目標ペース": "Target pace now", "一時停止中（読み上げ・通知も止まっています）": "Paused (calls and notifications are paused too)", "「目標変更・終了」から再開できます": "Resume from \"Goal & end\"", "に着いた": "reached", "予定 -": "Plan -", "遅れ・速すぎのときだけ押す ・ 予定どおりなら押さなくてOK": "Tap only if behind or ahead · no need if on plan", "◀ 前の地点に戻す": "◀ Previous point", "次の地点に進める ▶": "Next point ▶", "5km 記録しました": "5K recorded", "ダブルタップ防止のため、あと": "To prevent double taps, the button is locked for ", "はボタンを押せません": "", "取り消す（あと": "Undo (", "秒）": " s)", "目標変更・終了": "Goal & end", "長押しで開く ・ 計測は止まりません": "Press and hold · timing keeps running", "この端末では画面の自動消灯を止められませんでした。画面が消えないよう、端末の設定で自動ロックの時間を長くしてください。": "This device could not keep the screen on. Please lengthen the auto-lock time in your device settings.", "計測中 タイマーは止まりません": "Timing · the timer keeps running", "目標を5分早める": "Goal 5 min faster", "−5分": "−5 min", "目標を5分遅らせる": "Goal 5 min slower", "＋5分": "+5 min", "この目標に変更する": "Change to this goal", "読み上げの予定": "Call schedule", "到着予定時刻": "Arrival time", "距離と読み上げの間隔は、レース中は変更できません": "Distance and call interval cannot be changed during a race", "走行画面に戻る": "Back to the run screen", "一時停止": "Pause", "止めている間は時間が進みません。再開すると、止めた分だけ予定がうしろにずれます": "Time stops while paused. When you resume, the plan shifts later by the paused time", "長押しでレースを終了": "Press and hold to end the race", "終了しても、そこまでの記録は残ります": "Your record so far is kept when you end", "計画と実際の比較": "Plan vs actual", "記録した時間": "Recorded time", "最後の記録の差": "Last reported gap", "予定": "Plan", "実際": "Actual", "差（申告）": "Gap (reported)", "✕ 閉じる": "✕ Close", "画面の明るさ": "Screen brightness", "自動：日の入りから日の出までは暗く、昼は明るく（スマホがダークモードのときは昼も暗く）。日差しが強いときは「明るい」がおすすめ": "Auto: dark from sunset to sunrise, light in the day (dark all day if your phone is in dark mode). In strong sunlight, \"Light\" is easier to read", "走行中の画面と通知": "Run screen & notifications", "ロック画面の上に表示": "Show over the lock screen", "電源ボタンを押すと、ロックを解除せずに走行画面が出て、すぐボタンを押せます": "Press the power button to see the run screen without unlocking, ready to tap", "予定地点で通知": "Notify at each point", "言語と距離の単位": "Language & distance unit", "言語": "Language", "距離の単位": "Distance unit", "電池の設定": "Battery", "省電力の設定によっては、画面を消したときに読み上げが止まることがあります。アプリ情報の「バッテリー（電池）」を「制限なし」にしておくと安心です。": "Some power-saving settings stop the calls when the screen is off. In App info → Battery, choose \"Unrestricted\" to be safe.", "電池の設定を開く": "Open battery settings", "テスト用の時間の速さ": "Test speed", "机の上で動きを確かめるとき用です。走るときは「実際の速さ」にしてください。": "For checking at your desk. Use \"Real time\" when running.", "アプリについて": "About", "バージョン": "Version", "プライバシーポリシー": "Privacy policy", "お問い合わせ（メール）": "Contact (email)", "閉じる": "Close", "スタート時刻（号砲）\n": "Start time (gun)", "スマホとウォッチが震えて「10km予定地点」などと表示。通知の「着いた」でも申告できます（ウォッチによっては表示のみ）。声をオフにすれば、通知だけで使えます": "Your phone and watch vibrate and show e.g. \"Plan: 10K\". You can also report with \"Reached\" on the notification (some watches show it only). Turn voice off to use notifications alone."};
+  var EN_UI={"−10分": "−10 min", "＋10分": "+10 min", "🔒 秒まで入力（3:29:59 など）": "🔒 Goal to the second (3:29:59…)", "開発者用": "Developer", "無料版で見る": "View as free version", "テスト版はすべての機能が使えます。オンにすると、無料版の見え方になります": "The test build unlocks everything. Turn this on to see the free version", "購入を復元": "Restore purchase", "Proでできること": "What Pro adds", "買い切り": "One-time purchase", "一度買えばずっと使えます。レース中は電波がなくても動きます。": "Buy once, keep it forever. Works without signal during a race.", "Proにする": "Get Pro", "✓ Proをご利用中です": "✓ You have Pro", "ありがとうございます。すべての機能が使えます。": "Thank you. Every feature is unlocked.", "レース中は購入できません。レースのあとで購入できます。": "Purchases are off during a race. You can buy after the race.", "いまはしない": "Not now", "Proでできることを見る": "See what Pro adds", "ウルトラ・目標を秒まで・関門の時刻など": "Ultras, goals to the second, cutoff times and more", "5kmごとにペースを調整": "Adjust pace every 5 km", "800円": "$4.99", "設定": "Settings", "GPSは使わず、時間だけで「◯km予定地点です」と読み上げます。画面をつけたまま使ってください。": "No GPS. Using time alone, it calls out where you should be on your plan. Keep the screen on.", "距離": "Distance", "1km減らす": "1 km less", "距離（km）": "Distance (km)", "1km増やす": "1 km more", "目標タイム": "Goal time", "時間": "h", "分": "m", "秒": "s", "平均ペース": "Average pace", "読み上げ": "Voice calls", "声で知らせる": "Voice calls", "スマホの読み上げ機能を使います": "Uses your phone's text-to-speech", "予定地点の前に合図の音": "Chime before each call", "「ピロン♪」と鳴ってから読み上げます": "A short chime plays before the voice", "声をテストする": "Test the voice", "ペース配分（5kmごと）": "Pacing (per 5 km)", "区間": "Section", "ペース /km": "Pace /km", "通過予定": "Plan", "このプランのゴール": "Finish with this plan", "微調整をリセット": "Reset adjustments", "タイムスケジュール（1kmごと）": "Time schedule (every 1 km)", "スタート時刻（号砲）": "Start time (gun)", "スタート時刻を入れると、各地点の予定時刻が出ます。関門の確認に使えます。": "Enter the start time to see the planned clock time at each point. Handy for cutoffs. ", "は読み上げる地点です": " = voice call point", "地点": "Point", "経過タイム": "Elapsed", "予定時刻": "Clock time", "設定完了": "Done", "経過時間": "Elapsed", "最初の読み上げ": "First call", "予定地点": "", "スタートの準備ができました": "Ready to start", "号砲が鳴ったら「スタート」をタップ": "Tap \"Start\" when the gun goes off", "スタートラインで押すとネットタイム基準": "Tap at the start line for net time", "画面はつけたまま（この試作は画面が消えると止まることがあります）": "Keep the screen on (this web preview may stop when the screen turns off)", "設定を保存しました。当日このページを開くと、この画面から始まります（同じスマホ・同じブラウザで開いてください）。": "Settings saved. Open this page on race day to start here (same phone and browser).", "スタート": "Start", "号砲の時刻からスタート": "Start from the gun time", "スタートを押し忘れたとき、途中でアプリが止まって記録が消えたとき、あらかじめ予約したいときに。号砲の時刻から計測して、今の位置から読み上げます。": "If you forgot to tap Start, lost your record when the app stopped, or want to book the start ahead. Timing counts from the gun, and calls resume from where you should be now.", "号砲の時刻": "Gun time", "設定に戻る": "Back to setup", "走行中": "Running", "経過時間と残り時間を切り替え": "Switch elapsed / remaining", "経過時間 ⇄ タップで切替": "Elapsed ⇄ tap to switch", "いまの予定位置": "Where you should be", "次の読み上げ": "Next call", "まで あと": " in", "予定との差（申告なし＝予定どおり）": "Vs plan (no report = on plan)", "← 速い": "← ahead", "予定どおり": "on plan", "遅い →": "behind →", "予定どおりなら何もしなくてOK。距離看板とずれたときだけ下のボタンで申告": "On plan? Do nothing. Only when the distance marker does not match, report with the button below", "今の区間の目標ペース": "Target pace now", "一時停止中（読み上げ・通知も止まっています）": "Paused (calls and notifications are paused too)", "「目標変更・終了」から再開できます": "Resume from \"Goal & end\"", "に着いた": "reached", "予定 -": "Plan -", "遅れ・速すぎのときだけ押す ・ 予定どおりなら押さなくてOK": "Tap only if behind or ahead · no need if on plan", "◀ 前の地点に戻す": "◀ Previous point", "次の地点に進める ▶": "Next point ▶", "5km 記録しました": "5K recorded", "ダブルタップ防止のため、あと": "To prevent double taps, the button is locked for ", "はボタンを押せません": "", "取り消す（あと": "Undo (", "秒）": " s)", "目標変更・終了": "Goal & end", "長押しで開く ・ 計測は止まりません": "Press and hold · timing keeps running", "この端末では画面の自動消灯を止められませんでした。画面が消えないよう、端末の設定で自動ロックの時間を長くしてください。": "This device could not keep the screen on. Please lengthen the auto-lock time in your device settings.", "計測中 タイマーは止まりません": "Timing · the timer keeps running", "目標を5分早める": "Goal 5 min faster", "−5分": "−5 min", "目標を5分遅らせる": "Goal 5 min slower", "＋5分": "+5 min", "この目標に変更する": "Change to this goal", "読み上げの予定": "Call schedule", "到着予定時刻": "Arrival time", "距離と読み上げの間隔は、レース中は変更できません": "Distance and call interval cannot be changed during a race", "走行画面に戻る": "Back to the run screen", "一時停止": "Pause", "止めている間は時間が進みません。再開すると、止めた分だけ予定がうしろにずれます": "Time stops while paused. When you resume, the plan shifts later by the paused time", "長押しでレースを終了": "Press and hold to end the race", "終了しても、そこまでの記録は残ります": "Your record so far is kept when you end", "計画と実際の比較": "Plan vs actual", "記録した時間": "Recorded time", "最後の記録の差": "Last reported gap", "予定": "Plan", "実際": "Actual", "差（申告）": "Gap (reported)", "✕ 閉じる": "✕ Close", "画面の明るさ": "Screen brightness", "自動：日の入りから日の出までは暗く、昼は明るく（スマホがダークモードのときは昼も暗く）。日差しが強いときは「明るい」がおすすめ": "Auto: dark from sunset to sunrise, light in the day (dark all day if your phone is in dark mode). In strong sunlight, \"Light\" is easier to read", "走行中の画面と通知": "Run screen & notifications", "ロック画面の上に表示": "Show over the lock screen", "電源ボタンを押すと、ロックを解除せずに走行画面が出て、すぐボタンを押せます": "Press the power button to see the run screen without unlocking, ready to tap", "予定地点で通知": "Notify at each point", "言語と距離の単位": "Language & distance unit", "言語": "Language", "距離の単位": "Distance unit", "電池の設定": "Battery", "省電力の設定によっては、画面を消したときに読み上げが止まることがあります。アプリ情報の「バッテリー（電池）」を「制限なし」にしておくと安心です。": "Some power-saving settings stop the calls when the screen is off. In App info → Battery, choose \"Unrestricted\" to be safe.", "電池の設定を開く": "Open battery settings", "テスト用の時間の速さ": "Test speed", "机の上で動きを確かめるとき用です。走るときは「実際の速さ」にしてください。": "For checking at your desk. Use \"Real time\" when running.", "アプリについて": "About", "バージョン": "Version", "プライバシーポリシー": "Privacy policy", "お問い合わせ（メール）": "Contact (email)", "閉じる": "Close", "スタート時刻（号砲）\n": "Start time (gun)", "スマホとウォッチが震えて「10km予定地点」などと表示。通知の「着いた」でも申告できます（ウォッチによっては表示のみ）。声をオフにすれば、通知だけで使えます": "Your phone and watch vibrate and show e.g. \"Plan: 10K\". You can also report with \"Reached\" on the notification (some watches show it only). Turn voice off to use notifications alone."};
   // 固定の文言（HTML）を言語に合わせて入れ替える。元の日本語は覚えておく
   var JA_TXT=new WeakMap();
   function applyStatic(){var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null), n, list=[];
@@ -601,15 +671,58 @@ td{border-bottom:1px solid var(--hair)}
     if(v==='v-ready')openReady(); if(R&&!R.finished){if(R.pausedAt)renderPause(); tick(); if(v==='v-change')renderChange();} if(R&&R.finished)renderResult(); lastSync=''; syncNative();}
 
   /* ---------- 設定（⚙） ---------- */
-  var VER='0.11.6';
-  function openSettings(){renderLangPills(); $('speedCard').style.display=R?'none':'flex'; $('verTxt').textContent=VER; $('sheet').hidden=false; $('sheet').scrollTop=0; if(NATIVE)post({type:'sheet',open:true});}
+  var VER='0.12.0';
+  function openSettings(){renderLangPills(); renderProCard(); $('speedCard').style.display=R?'none':'flex'; $('verTxt').textContent=VER; $('sheet').hidden=false; $('sheet').scrollTop=0; if(NATIVE)post({type:'sheet',open:true});}
   function closeSettings(){$('sheet').hidden=true; if(NATIVE)post({type:'sheet',open:false});}
   document.addEventListener('click',function(e){if(e.target.closest('[data-open-settings]'))openSettings();});
   $('closeSettings').addEventListener('click',closeSettings); $('closeSettings2').addEventListener('click',closeSettings);
   $('batBtn').addEventListener('click',function(){post({type:'battery'});});
   // 外のページ・メールはスマホのブラウザ／メールアプリで開く
   document.addEventListener('click',function(e){var b=e.target.closest('[data-url]'); if(!b)return; var u=b.dataset.url; if(NATIVE)post({type:'open',url:u}); else window.open(u,'_blank');});
-  window.koeBack=function(){if(!$('sheet').hidden){closeSettings(); return true;} return false;};
+  window.koeBack=function(){if(!$('proSheet').hidden){closePro(); return true;} if(!$('sheet').hidden){closeSettings(); return true;} return false;};
+
+  /* ---------- Pro（有料版） ---------- */
+  var PRO_FEATS=[['dist','200kmまで（ウルトラ・100マイル）','Up to 200 km (ultras, 100 miles)'],['sec','目標タイムを秒まで入力（3:15、3:29:59など）','Goal time to the second (3:15, 3:29:59…)'],['seg','5kmごとのペース調整','Pace adjustment every 5 km'],['arrive','通知の「着いた」ボタン','"Reached" button in notifications'],['sched','タイムスケジュールの予定時刻（関門の確認）','Clock times for every point (for cutoffs)'],['book','スタートの予約','Book a start time']];
+  var proFeat='';
+  function featName(f){if(f[0]==='seg'&&isMi())return tr('5マイルごとのペース調整','Pace adjustment every 5 mi'); return tr(f[1],f[2]);}
+  function racing(){return !!(R&&!R.finished);}
+  function renderProSheet(){var owned=isPro()&&PRO.bought, hit=PRO_FEATS.find(function(f){return f[0]===proFeat;});
+    $('proList').innerHTML=PRO_FEATS.map(function(f){return '<li'+(f[0]===proFeat?' class="hit"':'')+'>'+featName(f)+'</li>';}).join('');
+    $('proHit').style.display=hit?'block':'none'; if(hit)$('proHit').textContent=tr('🔒「'+featName(hit)+'」はProの機能です','🔒 "'+featName(hit)+'" is a Pro feature');
+    $('proOwned').style.display=owned?'flex':'none';
+    $('proBuyCard').style.display=(owned||racing())?'none':'flex'; $('proRace').style.display=(!owned&&racing())?'block':'none';
+    $('proPrice').textContent=PRO.price||tr('800円','$4.99');
+    $('buyBtn').textContent=PRO.busy?tr('購入の画面を開いています…','Opening purchase…'):tr('Proにする','Get Pro');
+    $('proLater').textContent=owned?tr('閉じる','Close'):tr('いまはしない','Not now');}
+  function proMsg(t){$('proMsg').style.display=t?'block':'none'; $('proMsg').textContent=t||'';}
+  function openPro(f){proFeat=f||''; proMsg(''); renderProSheet(); $('proSheet').hidden=false; $('proSheet').scrollTop=0; if(NATIVE)post({type:'sheet',open:true});}
+  function closePro(){$('proSheet').hidden=true; if(NATIVE)post({type:'sheet',open:!$('sheet').hidden});}
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-pro]'); if(!b)return; e.preventDefault(); openPro(b.dataset.pro==='card'?'':b.dataset.pro);});
+  $('proClose').addEventListener('click',closePro); $('proLater').addEventListener('click',closePro);
+  $('buyBtn').addEventListener('click',function(){if(racing()||PRO.busy)return;
+    if(!NATIVE){proMsg(tr('Proはアプリ版で購入できます','Pro can be bought in the app')); return;}
+    if(!PRO.ready){proMsg(tr('Proの購入は準備中です（テスト版）','Buying Pro is not ready yet (test build)')); return;}
+    PRO.busy=true; proMsg(''); renderProSheet(); post({type:'buy'});});
+  function restore(){if(!NATIVE){proMsg(tr('購入の復元はアプリ版でできます','Restore works in the app')); return;}
+    if(!PRO.ready){proMsg(tr('Proの購入は準備中です（テスト版）','Buying Pro is not ready yet (test build)')); return;}
+    proMsg(tr('確認しています…','Checking…')); post({type:'restore'});}
+  $('restoreBtn').addEventListener('click',restore);
+  $('restoreBtn2').addEventListener('click',function(){openPro(''); restore();});
+  function renderProCard(){var owned=PRO.bought, test=!owned&&isPro();
+    $('proCardH').textContent=owned?tr('Proをご利用中','You have Pro'):'KoePacer Pro';
+    $('proCardTxt').textContent=owned?tr('ありがとうございます。すべての機能が使えます','Thank you. Every feature is unlocked'):test?tr('テスト版のため、すべての機能が使えます','This test build unlocks every feature'):tr('ウルトラ・目標を秒まで・関門の時刻など（買い切り '+(PRO.price||'800円')+'）','Ultras, goals to the second, cutoff times and more (one-time '+(PRO.price||'$4.99')+')');
+    $('proCardBtn').textContent=tr('Proでできることを見る','See what Pro adds');
+    $('devFreeSw').setAttribute('aria-checked',String(PRO.devFree));}
+  function proChanged(){saveProState(); renderProCard(); if(!$('proSheet').hidden)renderProSheet(); rerenderAll();}
+  // アプリ（RevenueCat）から：{ready, price, active, checked, msg}
+  window.koePro=function(o){o=o||{}; if(o.ready!=null)PRO.ready=!!o.ready; if(o.price)PRO.price=o.price;
+    if(o.active===true)PRO.bought=true; else if(o.active===false&&o.checked)PRO.bought=false;
+    if(o.msg){PRO.busy=false; var M={bought:tr('Proになりました。ありがとうございます','You have Pro now. Thank you!'),restored:tr('購入を復元しました','Purchase restored'),none:tr('復元できる購入が見つかりませんでした。購入したときと同じGoogleアカウントか確かめてください','No purchase found. Check that you are signed in with the account you bought with'),cancel:'',error:tr('購入できませんでした。電波のある場所で、もう一度お試しください','The purchase did not go through. Try again where you have signal')};
+      proMsg(M[o.msg]!=null?M[o.msg]:'');}
+    proChanged();};
+  // バージョンを7回タップすると開発者用の切り替えが出る
+  var verTaps=0; $('verTxt').addEventListener('click',function(){if(++verTaps>=7)$('devCard').style.display='flex';});
+  $('devFreeSw').addEventListener('click',function(){PRO.devFree=!PRO.devFree; proChanged();});
 
   /* ---------- 画面切り替え ---------- */
   function show(id){['v-setup','v-ready','v-run','v-change','v-result'].forEach(function(v){$(v).classList.toggle('on',v===id);}); document.documentElement.dataset.view=id; window.scrollTo(0,0);}
@@ -651,9 +764,10 @@ td{border-bottom:1px solid var(--hair)}
   function renderGun(){if(document.activeElement!==$('gunClock'))$('gunClock').value=S.startClock||''; var g=gunInfo(), btn=$('gunBtn');
     if(!g){btn.disabled=true; btn.textContent=tr('号砲の時刻を入れてください','Enter the gun time'); return;} btn.disabled=false;
     var hm=clockAt(g.b,0);
+    if(g.d>0&&!isPro()){btn.innerHTML='<span class="probadge">PRO</span> 🔒 '+tr('<b>'+hm+'</b> に自動スタートを予約','Book auto start at <b>'+hm+'</b>')+'<br><span class="small">'+tr('スタートの予約はProの機能です','Booking a start is a Pro feature')+'</span>'; return;}
     btn.innerHTML=g.d>0?tr('<b>'+hm+'</b> に自動スタートを予約<br><span class="small">あと '+fmt(g.d,g.d>=3600)+'</span>','Book auto start at <b>'+hm+'</b><br><span class="small">in '+fmt(g.d,g.d>=3600)+'</span>'):tr('<b>'+hm+'</b> スタートとして計測を始める<br><span class="small">'+fmt(-g.d,-g.d>=3600)+' 前にスタートしたことになります</span>','Start timing from <b>'+hm+'</b><br><span class="small">counts as started '+fmt(-g.d,-g.d>=3600)+' ago</span>');}
   $('gunClock').addEventListener('change',function(){S.startClock=$('gunClock').value; save(); renderGun();});
-  $('gunBtn').addEventListener('click',function(){audioCtx(); var g=gunInfo(); if(g)beginRace(g.b,true);});
+  $('gunBtn').addEventListener('click',function(){audioCtx(); var g=gunInfo(); if(!g)return; if(g.d>0&&!isPro()){openPro('book');return;} beginRace(g.b,true);});
   setInterval(function(){if($('v-ready').classList.contains('on'))renderGun();},1000);
   function startRun(){show('v-run'); buildTicks(); if(tickTimer)clearInterval(tickTimer); tickTimer=setInterval(tick,250); tick();}
   function buildTicks(){var u=R.km/UK(), st=u>=60?20:u>=20?(isMi()?5:10):0, n=st?[]:[0,Math.round(u/4),Math.round(u/2),Math.round(u*3/4)];
@@ -777,7 +891,7 @@ td{border-bottom:1px solid var(--hair)}
   function renderChangeSched(nt,t){var base=R.start+(R.pausedAt?Date.now()-R.pausedAt:0), rows='', ni=-1, pend=pendingGoal!==R.goal;
     for(var i=0;i<nt.length;i++){var last=i===R.edges.length-1, passed=nt[i]<=t; if(!passed&&ni<0)ni=i;
       var rc=R.rec[i], st=passed?'opacity:.45':(i===ni?'font-weight:900;color:var(--accent)':'');
-      rows+='<tr style="'+st+'"'+(i===ni?' id="cSchedNext"':'')+'><td>'+(last?tr('ゴール','Finish'):dU(R.edges[i]))+(rc?' <span class="small">'+tr('（申告 ','(reported ')+(rc.diff>=1?'+':rc.diff<=-1?'−':'±')+fmt(rc.diff)+tr('）',')')+'</span>':'')+'</td><td class="r num" style="font-size:17px">'+fmt(nt[i],nt[i]>=3600)+'</td><td class="r num" style="font-size:17px">'+clockAt(base,nt[i]/(R.speed||1),true)+'</td></tr>';}
+      rows+='<tr style="'+st+'"'+(i===ni?' id="cSchedNext"':'')+'><td>'+(last?tr('ゴール','Finish'):dU(R.edges[i]))+(rc?' <span class="small">'+tr('（申告 ','(reported ')+(rc.diff>=1?'+':rc.diff<=-1?'−':'±')+fmt(rc.diff)+tr('）',')')+'</span>':'')+'</td><td class="r num" style="font-size:17px">'+fmt(nt[i],nt[i]>=3600)+'</td><td class="r num" style="font-size:17px">'+((!isPro()&&!last)?'<span class="lockc" data-pro="sched">🔒</span>':clockAt(base,nt[i]/(R.speed||1),true))+'</td></tr>';}
     $('cSchedBody').innerHTML=rows;
     $('cSchedH').textContent=pend?tr('変更後の読み上げの予定','Schedule after the change'):tr('読み上げの予定','Call schedule');
     $('cSchedNote').textContent=(pend?tr('「この目標に変更する」を押すと、この予定になります。','Tap "Change to this goal" to use this schedule. '):tr('今の予定です。','Current schedule. '))+tr('到着予定時刻は、スタートした時刻から計算しています（関門の確認に）','Arrival times are counted from your actual start (handy for cutoffs)');
@@ -807,7 +921,7 @@ td{border-bottom:1px solid var(--hair)}
 
   if(NATIVE){$('lockCard').style.display='flex'; $('batCard').style.display='flex';}
   document.documentElement.dataset.view='v-setup';
-  load(); setLang(); setUnit(); renderSetup(); renderLangPills(); syncNative();
+  load(); setLang(); setUnit(); renderSetup(); renderLangPills(); syncNative(); if(NATIVE)post({type:'pro'});
   if(R){ startRun(); }
   else if(S.ready){ openReady(); var dt=new Date(S.savedAt||Date.now()); $('savedNote').style.display='block'; $('savedNote').textContent=tr('保存した設定（'+(dt.getMonth()+1)+'/'+dt.getDate()+' '+dt.getHours()+':'+('0'+dt.getMinutes()).slice(-2)+'）で待機しています。内容を変えるときは「設定に戻る」から。','Ready with the settings saved on '+(dt.getMonth()+1)+'/'+dt.getDate()+' '+dt.getHours()+':'+('0'+dt.getMinutes()).slice(-2)+'. To change them, tap "Back to setup".'); }
 })();

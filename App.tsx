@@ -5,6 +5,7 @@ import { AppState, BackHandler, Linking, PermissionsAndroid, useColorScheme, Pla
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView, WebViewMessageEvent } from 'react-native-webview';
+import Purchases, { CustomerInfo, PRODUCT_CATEGORY, PURCHASES_ERROR_CODE, PurchasesStoreProduct } from 'react-native-purchases';
 import Runner from './modules/koepace-runner';
 import { PAGE_HTML } from './web/page';
 
@@ -23,6 +24,18 @@ type ScheduleMsg = {
 type SayMsg = { type: 'say'; text: string; chime?: boolean };
 type ThemeMsg = { type: 'theme'; dark: boolean };
 type UiMsg = { type: 'open'; url: string } | { type: 'battery' } | { type: 'sheet'; open: boolean } | { type: 'lang'; lang: string };
+type ProMsg = { type: 'pro' } | { type: 'buy' } | { type: 'restore' };
+
+// Pro（買い切り）：RevenueCat で Google Play・App Store を同じ形で扱う
+// 公開用のSDKキー（秘密の鍵ではない）。RevenueCat の設定が済んだら入れる。空のあいだは「準備中」
+const RC_KEYS: { android: string; ios: string } = { android: '', ios: '' };
+const PRO_PRODUCT = 'koepacer_pro';
+const PRO_ENTITLEMENT = 'pro';
+const rcKey = Platform.OS === 'ios' ? RC_KEYS.ios : RC_KEYS.android;
+let rcReady = false;
+function hasPro(info: CustomerInfo) {
+  return !!info.entitlements.active[PRO_ENTITLEMENT];
+}
 
 async function askNotification() {
   if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
@@ -73,14 +86,66 @@ function Main() {
     } catch {}
   }, []);
 
+  const product = useRef<PurchasesStoreProduct | null>(null);
+  function toWeb(o: object) {
+    web.current?.injectJavaScript(`window.koePro&&window.koePro(${JSON.stringify(o)});true;`);
+  }
+  // 購入の状態を画面に渡す。電波がなくても、前に確かめた結果（端末に保存）で動く
+  async function proStatus() {
+    if (!rcKey) {
+      toWeb({ ready: false });
+      return;
+    }
+    try {
+      if (!rcReady) {
+        Purchases.configure({ apiKey: rcKey });
+        rcReady = true;
+      }
+      const info = await Purchases.getCustomerInfo();
+      toWeb({ ready: true, active: hasPro(info), checked: true });
+      const list = await Purchases.getProducts([PRO_PRODUCT], PRODUCT_CATEGORY.NON_SUBSCRIPTION);
+      product.current = list[0] ?? null;
+      toWeb({ ready: !!product.current, price: product.current?.priceString });
+    } catch {
+      toWeb({ ready: rcReady && !!product.current });
+    }
+  }
+  async function buyPro() {
+    try {
+      if (!product.current) await proStatus();
+      if (!product.current) {
+        toWeb({ msg: 'error' });
+        return;
+      }
+      const r = await Purchases.purchaseStoreProduct(product.current);
+      toWeb(hasPro(r.customerInfo) ? { active: true, msg: 'bought' } : { msg: 'error' });
+    } catch (err) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const code = (err as any)?.code;
+      toWeb({ msg: code === PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR ? 'cancel' : 'error' });
+    }
+  }
+  async function restorePro() {
+    try {
+      if (!rcReady) await proStatus();
+      const info = await Purchases.restorePurchases();
+      toWeb(hasPro(info) ? { active: true, msg: 'restored' } : { msg: 'none' });
+    } catch {
+      toWeb({ msg: 'error' });
+    }
+  }
+
   async function onMessage(e: WebViewMessageEvent) {
-    if (!Runner) return;
-    let m: ScheduleMsg | SayMsg | ThemeMsg | UiMsg;
+    let m: ScheduleMsg | SayMsg | ThemeMsg | UiMsg | ProMsg;
     try {
       m = JSON.parse(e.nativeEvent.data);
     } catch {
       return;
     }
+    if (m.type === 'pro') return void proStatus();
+    if (m.type === 'buy') return void buyPro();
+    if (m.type === 'restore') return void restorePro();
+    if (!Runner) return;
     try {
       if (m.type === 'sheet') {
         sheetOpen.current = !!m.open;

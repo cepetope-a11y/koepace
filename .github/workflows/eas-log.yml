@@ -1,0 +1,22 @@
+name: EAS build log
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: EAS build id
+        required: true
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: expo/expo-github-action@v8
+        with: { eas-version: latest, token: "${{ secrets.EXPO_TOKEN }}" }
+      - name: Fetch logs
+        run: |
+          eas build:view ${{ inputs.build_id }} --json > b.json || true
+          jq -r '.logFiles[]?' b.json | while read u; do curl -sL "$u" >> all.log; done
+          jq -r 'try (.msg // .) catch .' all.log 2>/dev/null | grep -v '^\s*$' > text.log || cp all.log text.log
+          grep -n -i -B5 -A25 "\[!\]\|could not find compatible\|satisfying\|required a higher" text.log | head -150

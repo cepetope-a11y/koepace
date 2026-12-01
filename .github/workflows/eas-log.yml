@@ -21,6 +21,8 @@ jobs:
           jq -r '.logFiles | length' b.json || true
           for u in $(jq -r '.logFiles[]?' b.json); do curl -sL "$u" >> all.log; echo >> all.log; done
           wc -c all.log || true
-          (jq -rR 'fromjson? | .msg // empty' all.log || true) > text.log
+          file all.log; (gunzip -c all.log 2>/dev/null || cat all.log) > raw.log; wc -c raw.log
+          (jq -rR 'fromjson? | .msg // empty' raw.log || true) > text.log
+          [ -s text.log ] || cp raw.log text.log
           wc -l text.log
           grep -n -i -B3 -A30 "\[!\]\|compatible versions\|satisfying\|higher minimum\|pod install" text.log | head -200 || true

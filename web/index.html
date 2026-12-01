@@ -383,17 +383,17 @@ td{border-bottom:1px solid var(--hair)}
     <button class="ghost" type="button" id="batBtn">電池の設定を開く</button>
   </div>
 
-  <div class="card" id="speedCard">
-    <h2>テスト用の時間の速さ</h2>
-    <p class="small" style="margin:0">机の上で動きを確かめるとき用です。走るときは「実際の速さ」にしてください。</p>
-    <div class="pills c3" id="speedPills"></div>
-  </div>
 
   <div class="card" id="devCard" style="display:none">
     <h2>開発者用</h2>
     <div class="row">
       <div><div style="font-size:14px;font-weight:700">無料版で見る</div><div class="small">テスト版はすべての機能が使えます。オンにすると、無料版の見え方になります</div></div>
       <button class="switch" type="button" role="switch" id="devFreeSw" aria-checked="false" aria-label="無料版で見る"><span></span></button>
+    </div>
+    <div id="speedRow" style="display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:14px;font-weight:700">テスト用の時間の速さ</div>
+      <p class="small" style="margin:0">机の上で動きを確かめるとき用です。走るときは「実際の速さ」にしてください。</p>
+      <div class="pills c3" id="speedPills"></div>
     </div>
   </div>
   <div class="card">
@@ -460,9 +460,9 @@ td{border-bottom:1px solid var(--hair)}
   var R=null; // race
   // Pro（有料版・買い切り）。テスト版はすべての機能が使える（開発者用の「無料版で見る」で無料版を確かめる）
   var PRO_TEST_UNLOCK=true, PROKEY='koePro';
-  var PRO={bought:false,devFree:false,price:'',ready:false,busy:false};
-  try{var pro0=JSON.parse(localStorage.getItem(PROKEY)||'null'); if(pro0){PRO.bought=!!pro0.bought; PRO.devFree=!!pro0.devFree;}}catch(e){}
-  function saveProState(){try{localStorage.setItem(PROKEY,JSON.stringify({bought:PRO.bought,devFree:PRO.devFree}));}catch(e){}}
+  var PRO={bought:false,devFree:false,dev:false,price:'',ready:false,busy:false};
+  try{var pro0=JSON.parse(localStorage.getItem(PROKEY)||'null'); if(pro0){PRO.bought=!!pro0.bought; PRO.devFree=!!pro0.devFree; PRO.dev=!!pro0.dev;}}catch(e){}
+  function saveProState(){try{localStorage.setItem(PROKEY,JSON.stringify({bought:PRO.bought,devFree:PRO.devFree,dev:PRO.dev}));}catch(e){}}
   function isPro(){return PRO.bought||(PRO_TEST_UNLOCK&&!PRO.devFree);}
   // 無料版の目標タイムは10分きざみ。ハーフ・10kmのすぐ選べるタイムも10分きざみにする
   var FREE_QUICK={half:[['1:40',6000],['2:00',7200],['2:20',8400],['2:40',9600]],'10k':[['40分',2400,'40 min'],['50分',3000,'50 min'],['60分',3600,'60 min'],['70分',4200,'70 min']]};
@@ -673,7 +673,7 @@ td{border-bottom:1px solid var(--hair)}
 
   /* ---------- 設定（⚙） ---------- */
   var VER='0.12.0';
-  function openSettings(){renderLangPills(); renderProCard(); $('speedCard').style.display=R?'none':'flex'; $('verTxt').textContent=VER; $('sheet').hidden=false; $('sheet').scrollTop=0; if(NATIVE)post({type:'sheet',open:true});}
+  function openSettings(){renderLangPills(); renderProCard(); $('speedRow').style.display=R?'none':'flex'; $('devCard').style.display=PRO.dev?'flex':'none'; $('verTxt').textContent=VER; $('sheet').hidden=false; $('sheet').scrollTop=0; if(NATIVE)post({type:'sheet',open:true});}
   function closeSettings(){$('sheet').hidden=true; if(NATIVE)post({type:'sheet',open:false});}
   document.addEventListener('click',function(e){if(e.target.closest('[data-open-settings]'))openSettings();});
   $('closeSettings').addEventListener('click',closeSettings); $('closeSettings2').addEventListener('click',closeSettings);
@@ -722,7 +722,7 @@ td{border-bottom:1px solid var(--hair)}
       proMsg(M[o.msg]!=null?M[o.msg]:'');}
     proChanged();};
   // バージョンを7回タップすると開発者用の切り替えが出る
-  var verTaps=0; $('verTxt').addEventListener('click',function(){if(++verTaps>=7)$('devCard').style.display='flex';});
+  var verTaps=0; $('verTxt').addEventListener('click',function(){if(++verTaps>=7&&!PRO.dev){PRO.dev=true; saveProState(); $('devCard').style.display='flex'; $('speedRow').style.display=R?'none':'flex'; renderSetup();}});
   $('devFreeSw').addEventListener('click',function(){PRO.devFree=!PRO.devFree; proChanged();});
 
   /* ---------- 画面切り替え ---------- */
@@ -923,7 +923,7 @@ td{border-bottom:1px solid var(--hair)}
 
   if(NATIVE){$('lockCard').style.display='flex'; $('batCard').style.display='flex';}
   document.documentElement.dataset.view='v-setup';
-  load(); setLang(); setUnit(); renderSetup(); renderLangPills(); syncNative(); if(NATIVE){post({type:'pro'}); var tipSeen=false; try{tipSeen=localStorage.getItem('koeTip')==='1';}catch(e){} post({type:'tip',seen:tipSeen});}
+  load(); if(!PRO.dev)S.speed=1; setLang(); setUnit(); renderSetup(); renderLangPills(); syncNative(); if(NATIVE){post({type:'pro'}); var tipSeen=false; try{tipSeen=localStorage.getItem('koeTip')==='1';}catch(e){} post({type:'tip',seen:tipSeen});}
   window.koeTipShown=function(){try{localStorage.setItem('koeTip','1');}catch(e){}};
   if(R){ startRun(); }
   else if(S.ready){ openReady(); var dt=new Date(S.savedAt||Date.now()); $('savedNote').style.display='block'; $('savedNote').textContent=tr('保存した設定（'+(dt.getMonth()+1)+'/'+dt.getDate()+' '+dt.getHours()+':'+('0'+dt.getMinutes()).slice(-2)+'）で待機しています。内容を変えるときは「設定に戻る」から。','Ready with the settings saved on '+(dt.getMonth()+1)+'/'+dt.getDate()+' '+dt.getHours()+':'+('0'+dt.getMinutes()).slice(-2)+'. To change them, tap "Back to setup".'); }

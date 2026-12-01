@@ -55,11 +55,24 @@ p=await page();
 ok(await p.evaluate(()=>!document.getElementById('gh').readOnly)&&!(await vis(p,'#lockSec'))&&await p.evaluate(()=>!!document.querySelector('#segBody input')),'テスト版はすべて使える');
 await p.click('#v-setup [data-open-settings]'); ok(!(await vis(p,'#devCard')),'開発者用は隠れている');
 ok((await p.textContent('#proCardTxt')).includes('テスト版'),'Proカード：テスト版');
+ok(!(await vis(p,'#speedPills')),'倍速はふつうの人には見えない');
 for(let i=0;i<7;i++)await p.click('#verTxt'); ok(await vis(p,'#devCard'),'7回タップで開発者用');
+ok(await vis(p,'#speedPills'),'倍速は開発者用の中');
 await p.click('#devFreeSw'); ok(await p.evaluate(()=>document.getElementById('gh').readOnly),'無料版で見る');
 ok((await p.textContent('#proCardTxt')).includes('800円'),'Proカード：値段');
 await p.click('#devFreeSw'); ok(await p.evaluate(()=>!document.getElementById('gh').readOnly),'戻す');
 ok(!p.errs.length,'エラー '+p.errs); await p.close();
+
+// 2b. 前に60倍速で保存していても、開発者でなければ実際の速さ
+p=await page(()=>{localStorage.setItem('paceProtoV1',JSON.stringify({S:{speed:60}}));});
+ok((await st(p)).speed===1||await p.evaluate(()=>{document.getElementById('toReady').click(); document.getElementById('startBtn').click(); return JSON.parse(localStorage.getItem('paceProtoV1')).R.speed===1;}),'ふつうの人は実際の速さ');
+await p.evaluate(()=>{document.getElementById('toReady').click(); document.getElementById('startBtn').click();});
+ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('paceProtoV1')).R.speed===1),'レースも実際の速さ');
+ok(!p.errs.length,'エラー '+p.errs); await p.close();
+p=await page(()=>{localStorage.setItem('koePro',JSON.stringify({dev:true})); localStorage.setItem('paceProtoV1',JSON.stringify({S:{speed:60}}));});
+await p.evaluate(()=>{document.getElementById('toReady').click(); document.getElementById('startBtn').click();});
+ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('paceProtoV1')).R.speed===60),'開発者は倍速を使える');
+await p.close();
 
 // 3. アプリの中：購入・通知の「着いた」
 p=await page(()=>{window.__posts=[]; window.ReactNativeWebView={postMessage:m=>window.__posts.push(JSON.parse(m))}; localStorage.setItem('koePro',JSON.stringify({devFree:true}));});

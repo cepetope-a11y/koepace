@@ -66,7 +66,7 @@ jobs:
           export EXTRA
           cat > /tmp/eas-ios.exp <<'EXP'
           set timeout 9000
-          spawn sh -c "eas build --platform ios --profile production --wait $env(EXTRA)"
+          spawn env -u CI EAS_BUILD_NO_EXPO_GO_WARNING=true sh -c "eas build --platform ios --profile production --wait $env(EXTRA)"
           expect {
             -re {Apple ID:} { puts "\nApple ID を聞かれた：API キーの登録を確かめてください"; exit 2 }
             -re {Password} { puts "\nパスワードを聞かれた：API キーの登録を確かめてください"; exit 2 }

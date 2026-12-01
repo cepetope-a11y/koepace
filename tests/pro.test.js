@@ -46,7 +46,7 @@ ok(!(await p.textContent('#gunBtn')).includes('PRO'),'過去の時刻は無料')
 ok(await p.evaluate(()=>document.getElementById('v-run').classList.contains('on')),'押し忘れの復帰で走行画面');
 // 走行中：目標変更の予定表は鍵、シートは「レースのあと」
 const bb=await (await p.$('#setBtn')).boundingBox(); await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2); await p.mouse.down(); await p.waitForTimeout(1300); await p.mouse.up(); await p.waitForTimeout(200);
-const cr=await p.$$eval('#cSchedBody tr',a=>a.map(r=>r.lastElementChild.textContent)); ok(cr.slice(0,-1).every(x=>x==='🔒')&&cr[cr.length-1]!=='🔒','走行中の予定表 '+cr.slice(-2));
+const cr=await p.$$eval('#cSchedBody tr',a=>a.map(r=>r.lastElementChild.textContent)); ok(/^\d+:\d\d:\d\d$/.test(cr[0])&&cr.slice(1,-1).every(x=>x==='🔒')&&cr[cr.length-1]!=='🔒','走行中の予定表：スタートとゴールだけ '+[cr[0]].concat(cr.slice(-2)));
 await p.click('#cSchedBody .lockc'); ok(await vis(p,'#proRace')&&!(await vis(p,'#buyBtn')),'走行中は購入しない'); await p.click('#proClose');
 ok(!p.errs.length,'エラー '+p.errs); await p.close();
 

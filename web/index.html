@@ -890,6 +890,7 @@ td{border-bottom:1px solid var(--hair)}
     save(); say(tr('目標を'+Math.abs(Math.round(dd/60))+'分'+(dd>0?'遅らせて':'早めて')+'、'+ja(R.goal)+'にしました。','Goal '+(dd>0?'extended':'cut')+' by '+Math.abs(Math.round(dd/60))+' minutes, to '+ja(R.goal)+'.')); show('v-run'); tick();});
   // 目標変更画面の予定表：まだ変更していなければ今の予定、−5分／＋5分を押したら変更後の予定
   function renderChangeSched(nt,t){var base=R.start+(R.pausedAt?Date.now()-R.pausedAt:0), rows='', ni=-1, pend=pendingGoal!==R.goal;
+    rows+='<tr style="opacity:.45"><td>'+tr('スタート','Start')+'</td><td class="r num" style="font-size:17px">0:00</td><td class="r num" style="font-size:17px">'+clockAt(base,0,true)+'</td></tr>';
     for(var i=0;i<nt.length;i++){var last=i===R.edges.length-1, passed=nt[i]<=t; if(!passed&&ni<0)ni=i;
       var rc=R.rec[i], st=passed?'opacity:.45':(i===ni?'font-weight:900;color:var(--accent)':'');
       rows+='<tr style="'+st+'"'+(i===ni?' id="cSchedNext"':'')+'><td>'+(last?tr('ゴール','Finish'):dU(R.edges[i]))+(rc?' <span class="small">'+tr('（申告 ','(reported ')+(rc.diff>=1?'+':rc.diff<=-1?'−':'±')+fmt(rc.diff)+tr('）',')')+'</span>':'')+'</td><td class="r num" style="font-size:17px">'+fmt(nt[i],nt[i]>=3600)+'</td><td class="r num" style="font-size:17px">'+((!isPro()&&!last)?'<span class="lockc" data-pro="sched">🔒</span>':clockAt(base,nt[i]/(R.speed||1),true))+'</td></tr>';}

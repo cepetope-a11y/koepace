@@ -241,6 +241,7 @@ function Main() {
         javaScriptEnabled
         domStorageEnabled
         onMessage={onMessage}
+        injectedJavaScriptBeforeContentLoaded={`window.KOE_OS=${JSON.stringify(Platform.OS)};true;`}
         textZoom={100}
         overScrollMode="never"
         setSupportMultipleWindows={false}

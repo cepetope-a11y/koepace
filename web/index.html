@@ -923,7 +923,7 @@ td{border-bottom:1px solid var(--hair)}
     $('resDiff').textContent=lastD===null?'-':((lastD>=1?'+':lastD<=-1?'−':'±')+fmt(lastD));}
   $('again').addEventListener('click',function(){R=null; showRemain=false; S.ready=false; save(); show('v-setup'); renderSetup();});
 
-  if(NATIVE){$('lockCard').style.display='flex'; $('batCard').style.display='flex';}
+  if(NATIVE&&window.KOE_OS!=='ios'){$('lockCard').style.display='flex'; $('batCard').style.display='flex';} // iPhone には「ロック画面の上に表示」「電池の最適化」が無い
   document.documentElement.dataset.view='v-setup';
   load(); if(!PRO.dev)S.speed=1; setLang(); setUnit(); renderSetup(); renderLangPills(); syncNative(); if(NATIVE){post({type:'pro'}); var tipSeen=false; try{tipSeen=localStorage.getItem('koeTip')==='1';}catch(e){} post({type:'tip',seen:tipSeen});}
   window.koeTipShown=function(){try{localStorage.setItem('koeTip','1');}catch(e){}};

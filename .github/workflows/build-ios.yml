@@ -1,0 +1,98 @@
+# iPhone 版のビルドを GitHub の Mac で行う（公開リポジトリなので無料）
+# 使い方：GitHub の「Actions」→「iOS build」→「Run workflow」
+#   upload をオンにすると、できたアプリを App Store Connect（TestFlight）に送る
+# 準備：Settings → Secrets and variables → Actions に次を登録
+#   EXPO_TOKEN（Android と同じ）
+#   ASC_API_KEY_P8（App Store Connect の API キー .p8 ファイルの中身をまるごと）
+#   ASC_KEY_ID・ASC_ISSUER_ID・APPLE_TEAM_ID
+# 署名の証明書とプロファイルは EAS に保存する（無ければ最初のビルドで自動で作る）
+name: iOS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "できたアプリを TestFlight に送る（App Store Connect にアプリを登録してから）"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ios-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: ソースを取得
+        uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: EAS CLI（Expo にログイン）
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: パッケージを入れる
+        run: npm ci
+
+      - name: 計算の自動チェック（失敗したらビルドしない）
+        run: node tests/calc.test.js && node tests/replan.test.js
+
+      - name: App Store Connect の API キーを置く
+        env:
+          P8: ${{ secrets.ASC_API_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$P8" > ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8
+          echo "EXPO_ASC_API_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" >> "$GITHUB_ENV"
+
+      - name: ビルド（証明書が無ければ自動で作る）
+        env:
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+        run: |
+          VER=$(node -p "require('./app.json').expo.version")
+          OUT="KoePacer-v${VER}-ios-${GITHUB_RUN_NUMBER}.ipa"
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          export OUT
+          cat > /tmp/eas-ios.exp <<'EXP'
+          set timeout 5400
+          spawn eas build --platform ios --profile production --local --output $env(OUT)
+          expect {
+            -re {Apple ID:} { puts "\nApple ID を聞かれた：API キーの登録を確かめてください"; exit 2 }
+            -re {Password} { puts "\nパスワードを聞かれた：API キーの登録を確かめてください"; exit 2 }
+            -re {\(Y/n\)} { send "y\r"; exp_continue }
+            -re {\(y/N\)} { send "y\r"; exp_continue }
+            -re {Select a} { send "\r"; exp_continue }
+            eof
+          }
+          set r [wait]
+          exit [lindex $r 3]
+          EXP
+          expect /tmp/eas-ios.exp
+
+      - name: TestFlight に送る
+        if: ${{ inputs.upload }}
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: xcrun altool --upload-app -f "$OUT" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+
+      - name: できたファイルを残す（7日間）
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: ${{ env.OUT }}
+          retention-days: 7

@@ -25,4 +25,4 @@ jobs:
           (jq -rR 'fromjson? | .msg // empty' raw.log || true) > text.log
           [ -s text.log ] || cp raw.log text.log
           wc -l text.log
-          grep -n -i -B3 -A30 "\[!\]\|compatible versions\|satisfying\|higher minimum\|pod install" text.log | head -200 || true
+          cat text.log | cut -c1-400 | tail -70; head -c 300 all.log | xxd | head

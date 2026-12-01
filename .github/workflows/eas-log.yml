@@ -17,6 +17,10 @@ jobs:
       - name: Fetch logs
         run: |
           eas build:view ${{ inputs.build_id }} --json > b.json || true
-          jq -r '.logFiles[]?' b.json | while read u; do curl -sL "$u" >> all.log; done
-          jq -r 'try (.msg // .) catch .' all.log 2>/dev/null | grep -v '^\s*$' > text.log || cp all.log text.log
-          grep -n -i -B5 -A25 "\[!\]\|could not find compatible\|satisfying\|required a higher" text.log | head -150
+          jq 'del(.logFiles) | {status,error,platform}' b.json || head -c 2000 b.json
+          jq -r '.logFiles | length' b.json || true
+          for u in $(jq -r '.logFiles[]?' b.json); do curl -sL "$u" >> all.log; echo >> all.log; done
+          wc -c all.log || true
+          (jq -rR 'fromjson? | .msg // empty' all.log || true) > text.log
+          wc -l text.log
+          grep -n -i -B3 -A30 "\[!\]\|compatible versions\|satisfying\|higher minimum\|pod install" text.log | head -200 || true

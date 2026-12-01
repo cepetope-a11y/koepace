@@ -64,6 +64,8 @@ ok(!p.errs.length,'エラー '+p.errs); await p.close();
 // 3. アプリの中：購入・通知の「着いた」
 p=await page(()=>{window.__posts=[]; window.ReactNativeWebView={postMessage:m=>window.__posts.push(JSON.parse(m))}; localStorage.setItem('koePro',JSON.stringify({devFree:true}));});
 ok(await p.evaluate(()=>__posts.some(m=>m.type==='pro')),'起動時に購入状態を問い合わせ');
+ok(await p.evaluate(()=>__posts.some(m=>m.type==='tip'&&m.seen===false)),'電池のおすすめ：初回は未表示');
+await p.evaluate(()=>koeTipShown()); ok(await p.evaluate(()=>localStorage.getItem('koeTip')==='1'),'電池のおすすめ：表示したことを保存（2回目からは出さない）');
 await p.click('#distPills .pill:nth-child(4)'); await p.click('#buyBtn'); ok((await p.textContent('#proMsg')).includes('準備中'),'準備中の案内');
 await p.evaluate(()=>koePro({ready:true,price:'¥800'})); ok((await p.textContent('#proPrice'))==='¥800','ストアの値段');
 await p.click('#buyBtn'); ok(await p.evaluate(()=>__posts.some(m=>m.type==='buy')),'購入を依頼');

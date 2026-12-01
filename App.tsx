@@ -24,7 +24,7 @@ type ScheduleMsg = {
 type SayMsg = { type: 'say'; text: string; chime?: boolean };
 type ThemeMsg = { type: 'theme'; dark: boolean };
 type UiMsg = { type: 'open'; url: string } | { type: 'battery' } | { type: 'sheet'; open: boolean } | { type: 'lang'; lang: string };
-type ProMsg = { type: 'pro' } | { type: 'buy' } | { type: 'restore' };
+type ProMsg = { type: 'pro' } | { type: 'buy' } | { type: 'restore' } | { type: 'tip'; seen: boolean };
 
 // Pro（買い切り）：RevenueCat で Google Play・App Store を同じ形で扱う
 // 公開用のSDKキー（秘密の鍵ではない）。RevenueCat の設定が済んだら入れる。空のあいだは「準備中」
@@ -80,11 +80,6 @@ function Main() {
     return () => h.remove();
   }, []);
 
-  useEffect(() => {
-    try {
-      if (Runner && !Runner.isIgnoringBatteryOptimizations()) setBatteryTip(true);
-    } catch {}
-  }, []);
 
   const product = useRef<PurchasesStoreProduct | null>(null);
   function toWeb(o: object) {
@@ -145,6 +140,16 @@ function Main() {
     if (m.type === 'pro') return void proStatus();
     if (m.type === 'buy') return void buyPro();
     if (m.type === 'restore') return void restorePro();
+    // 電池の「制限なし」のおすすめは、最初に開いたときの1回だけ（見たかどうかは画面側に保存）
+    if (m.type === 'tip') {
+      try {
+        if (!m.seen && Runner && !Runner.isIgnoringBatteryOptimizations()) {
+          setBatteryTip(true);
+          web.current?.injectJavaScript('window.koeTipShown&&window.koeTipShown();true;');
+        }
+      } catch {}
+      return;
+    }
     if (!Runner) return;
     try {
       if (m.type === 'sheet') {
@@ -208,8 +213,8 @@ function Main() {
         <View style={styles.tip}>
           <Text style={styles.tipText}>
             {en
-              ? 'To keep calls going with the screen off, open App info → Battery and choose "Unrestricted".'
-              : '画面を消しても止まらないように、アプリ情報の「バッテリー（電池）」で「制限なし」を選んでください。'}
+              ? 'Recommended: so calls keep going with the screen off, set App info → Battery to "Unrestricted". You can do this later from ⚙ Settings.'
+              : 'おすすめ：画面を消しても読み上げが止まらないように、アプリ情報の「バッテリー（電池）」を「制限なし」にしておくと安心です。あとから⚙の設定でもできます。'}
           </Text>
           <View style={styles.tipRow}>
             <Pressable

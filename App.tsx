@@ -28,7 +28,7 @@ type ProMsg = { type: 'pro' } | { type: 'buy' } | { type: 'restore' } | { type: 
 
 // Pro（買い切り）：RevenueCat で Google Play・App Store を同じ形で扱う
 // 公開用のSDKキー（秘密の鍵ではない）。RevenueCat の設定が済んだら入れる。空のあいだは「準備中」
-const RC_KEYS: { android: string; ios: string } = { android: '', ios: '' };
+const RC_KEYS: { android: string; ios: string } = { android: 'goog_voFFESHefsCRYgOWhtomCCPnFjj', ios: '' };
 const PRO_PRODUCT = 'koepacer_pro';
 const PRO_ENTITLEMENT = 'koepacer_pro';
 const rcKey = Platform.OS === 'ios' ? RC_KEYS.ios : RC_KEYS.android;

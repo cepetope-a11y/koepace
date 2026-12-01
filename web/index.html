@@ -674,7 +674,7 @@ td{border-bottom:1px solid var(--hair)}
     if(v==='v-ready')openReady(); if(R&&!R.finished){if(R.pausedAt)renderPause(); tick(); if(v==='v-change')renderChange();} if(R&&R.finished)renderResult(); lastSync=''; syncNative();}
 
   /* ---------- 設定（⚙） ---------- */
-  var VER='0.12.0';
+  var VER='0.12.1';
   function openSettings(){renderLangPills(); renderProCard(); $('speedRow').style.display=R?'none':'flex'; $('devCard').style.display=PRO.dev?'flex':'none'; $('verTxt').textContent=VER; $('sheet').hidden=false; $('sheet').scrollTop=0; if(NATIVE)post({type:'sheet',open:true});}
   function closeSettings(){$('sheet').hidden=true; if(NATIVE)post({type:'sheet',open:false});}
   document.addEventListener('click',function(e){if(e.target.closest('[data-open-settings]'))openSettings();});

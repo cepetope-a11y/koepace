@@ -30,7 +30,7 @@ type ProMsg = { type: 'pro' } | { type: 'buy' } | { type: 'restore' } | { type: 
 // 公開用のSDKキー（秘密の鍵ではない）。RevenueCat の設定が済んだら入れる。空のあいだは「準備中」
 const RC_KEYS: { android: string; ios: string } = { android: '', ios: '' };
 const PRO_PRODUCT = 'koepacer_pro';
-const PRO_ENTITLEMENT = 'pro';
+const PRO_ENTITLEMENT = 'koepacer_pro';
 const rcKey = Platform.OS === 'ios' ? RC_KEYS.ios : RC_KEYS.android;
 let rcReady = false;
 function hasPro(info: CustomerInfo) {

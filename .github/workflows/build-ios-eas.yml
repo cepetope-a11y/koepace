@@ -1,0 +1,81 @@
+# iPhone 版のビルドを EAS（Expo のサーバーの Mac）で行う。GitHub の Mac が混んでいて取れないとき用
+# 使い方：GitHub の「Actions」→「iOS build (EAS)」→「Run workflow」
+# 準備は「iOS build」と同じ Secrets（EXPO_TOKEN・ASC_API_KEY_P8・ASC_KEY_ID・ASC_ISSUER_ID・APPLE_TEAM_ID）
+# EAS の無料プランの回数を使う。submit をオンにすると TestFlight にも送る（App Store Connect にアプリを登録してから）
+name: iOS build (EAS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: "できたアプリを TestFlight に送る（App Store Connect にアプリを登録してから）"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ios-build-eas
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: ソースを取得
+        uses: actions/checkout@v4
+
+      - name: Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: EAS CLI（Expo にログイン）
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: パッケージを入れる
+        run: npm ci
+
+      - name: 計算の自動チェック（失敗したらビルドしない）
+        run: node tests/calc.test.js && node tests/replan.test.js
+
+      - name: App Store Connect の API キーを置く
+        env:
+          P8: ${{ secrets.ASC_API_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$P8" > ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8
+          echo "EXPO_ASC_API_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" >> "$GITHUB_ENV"
+
+      - name: ビルド（EAS のサーバーで。証明書が無ければ自動で作る）
+        env:
+          EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+          SUBMIT: ${{ inputs.submit }}
+        run: |
+          sudo apt-get install -y -qq expect >/dev/null
+          EXTRA=""
+          if [ "$SUBMIT" = "true" ]; then EXTRA="--auto-submit"; fi
+          export EXTRA
+          cat > /tmp/eas-ios.exp <<'EXP'
+          set timeout 9000
+          spawn sh -c "eas build --platform ios --profile production --wait $env(EXTRA)"
+          expect {
+            -re {Apple ID:} { puts "\nApple ID を聞かれた：API キーの登録を確かめてください"; exit 2 }
+            -re {Password} { puts "\nパスワードを聞かれた：API キーの登録を確かめてください"; exit 2 }
+            -re {\(Y/n\)} { send "y\r"; exp_continue }
+            -re {\(y/N\)} { send "y\r"; exp_continue }
+            -re {Select a} { send "\r"; exp_continue }
+            eof
+          }
+          set r [wait]
+          exit [lindex $r 3]
+          EXP
+          expect /tmp/eas-ios.exp

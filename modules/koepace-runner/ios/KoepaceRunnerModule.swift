@@ -104,7 +104,7 @@ final class Runner: NSObject, UNUserNotificationCenterDelegate {
     func num(_ k: String) -> Double { (opts[k] as? NSNumber)?.doubleValue ?? 0 }
     func bool(_ k: String, _ d: Bool) -> Bool { (opts[k] as? Bool) ?? d }
     func nums(_ k: String) -> [Double] { (opts[k] as? [Any])?.map { ($0 as? NSNumber)?.doubleValue ?? 0 } ?? [] }
-    func strs(_ k: String) -> [String] { (opts[k] as? [Any])?.map { "\($0)" } ?? [] }
+    func strs(_ k: String) -> [String] { (opts[k] as? [Any])?.map { ($0 as? String) ?? "" } ?? [] }
 
     let newStart = num("startAt") > 0 ? num("startAt") : Runner.nowMs()
     let newRace = opts["raceId"] is NSNumber ? num("raceId") : newStart
@@ -321,9 +321,19 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     }
   }
 
+  /** 入っている声のうち、いちばん品質の高いもの（拡張・プレミアムを入れていればそれ）を使う */
+  static func bestVoice() -> AVSpeechSynthesisVoice? {
+    var vs = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == KoeLang.voiceCode }
+    if #available(iOS 17.0, *) {
+      vs = vs.filter { !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.voiceTraits.contains(.isPersonalVoice) }
+    }
+    if let v = vs.max(by: { $0.quality.rawValue < $1.quality.rawValue }) { return v }
+    return AVSpeechSynthesisVoice(language: KoeLang.voiceCode)
+  }
+
   private func say(_ text: String) {
     let u = AVSpeechUtterance(string: text)
-    u.voice = AVSpeechSynthesisVoice(language: KoeLang.voiceCode)
+    u.voice = Speaker.bestVoice()
     u.rate = AVSpeechUtteranceDefaultSpeechRate
     synth.speak(u)
   }

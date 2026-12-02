@@ -80,6 +80,9 @@ td.r,th.r{text-align:right}
 .undo{min-height:44px;padding:0 20px;border:2px solid #9CA3AF;border-radius:22px;background:transparent;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
 .hold{position:relative;overflow:hidden;touch-action:none}
 .hold,.hold *,.pass,.pass *,#v-run,#v-change{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* アプリの中では文字を選択させない（長押しのボタンで文字が選ばれて押せなくなるため）。入力欄だけは選べる */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .paceIn{width:64px;min-height:40px;border:2px solid var(--line);border-radius:10px;background:#0B1220;color:var(--ink);text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700}
 .hold .bar{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(185,28,28,.35)}
 .hold span{position:relative}
@@ -893,7 +896,11 @@ td{border-bottom:1px solid var(--hair)}
       t=setInterval(function(){var p=Math.min(1,(Date.now()-st)/ms); bar.style.width=(p*100)+'%'; if(p>=1){end(); buzz(40); done();}},30);});
     ['pointerup','pointerleave','pointercancel'].forEach(function(ev){btn.addEventListener(ev,end);});
     btn.addEventListener('contextmenu',function(e){e.preventDefault();});
-    btn.addEventListener('selectstart',function(e){e.preventDefault();});}
+    btn.addEventListener('selectstart',function(e){e.preventDefault();});
+    // iPhone・Android の長押しで文字の選択やメニューが出ないように（指の操作そのものを止める。押した判定は pointer で行う）
+    btn.addEventListener('touchstart',function(e){e.preventDefault(); try{window.getSelection().removeAllRanges();}catch(x){}},{passive:false});}
+  // ページのどこでも、入力欄以外は文字の選択を始めさせない
+  document.addEventListener('selectstart',function(e){var el=e.target&&e.target.nodeType===1?e.target:(e.target&&e.target.parentElement); if(!el||!el.closest||!el.closest('input,textarea'))e.preventDefault();});
   holdable($('stopBtn'),$('stopBar'),2000,function(){finish();});
   holdable($('setBtn'),$('setBar'),800,function(){openChange();});
 

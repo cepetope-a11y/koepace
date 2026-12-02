@@ -838,7 +838,7 @@ td{border-bottom:1px solid var(--hair)}
     var i=(pi!=null&&pi>=0&&pi<R.edges.length&&!R.rec[pi])?pi:target(t), d=t-R.times[i]; R.rec[i]={t:t,diff:d};
     R.lockUntil=now+60000/R.speed; R.lastTap={i:i,at:now}; R.manual=null; save(); buzz(120);
     var last=i===R.edges.length-1, where=last?'ゴール':dV(R.edges[i]);
-    var msg=LANG==='en'?((last?'Finish':dV(R.edges[i]))+'. '+(Math.abs(d)<1?'On plan. ':(ja(d)+(d>0?' behind. ':' ahead. ')))+adviceVoice(i,d)):(where+'、'+(Math.abs(d)<1?'予定どおりです。':(ja(d)+(d>0?'遅れです。':'速いです。')))+adviceVoice(i,d));
+    var msg=LANG==='en'?((last?'Finish':dV(R.edges[i]))+'. '+(Math.abs(d)<1?'On plan. ':(ja(d)+(d>0?' behind. ':' ahead. ')))+adviceVoice(i,d)):(where+'、'+(Math.abs(d)<1?'予定どおりです。':(ja(d)+(d>0?'遅れです。':'はやいです。')))+adviceVoice(i,d));
     $('recTxt').textContent=(last?tr('ゴール','Finish'):dB(R.edges[i]))+tr(' 記録しました',' recorded');
     if(fromScreen)say(msg); tick();
     if(last)setTimeout(finish,2500);

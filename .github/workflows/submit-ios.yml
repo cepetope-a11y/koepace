@@ -63,7 +63,9 @@ jobs:
           app_id = data[0]["id"]
           print("ascAppId:", app_id)
           eas = json.load(open("eas.json"))
-          eas.setdefault("submit", {}).setdefault("production", {}).setdefault("ios", {})["ascAppId"] = app_id
+          ios = eas.setdefault("submit", {}).setdefault("production", {}).setdefault("ios", {})
+          ios.update({"ascAppId": app_id, "ascApiKeyPath": os.environ["EXPO_ASC_API_KEY_PATH"],
+                      "ascApiKeyIssuerId": os.environ["ISSUER_ID"], "ascApiKeyId": os.environ["KEY_ID"]})
           json.dump(eas, open("eas.json", "w"), indent=2)
           PY
 
@@ -77,13 +79,14 @@ jobs:
           sudo apt-get install -y expect >/dev/null
           cat > /tmp/submit.exp <<'EXP'
           set timeout 2000
-          spawn env -u CI eas submit --platform ios --latest
+          spawn env -u CI eas submit --platform ios --latest --wait
           expect {
             -re {Apple ID:} { puts "\nApple ID を聞かれた：API キーの登録を確かめてください"; exit 2 }
             -re {Password} { puts "\nパスワードを聞かれた：API キーの登録を確かめてください"; exit 2 }
             -re {\(Y/n\)} { send "y\r"; exp_continue }
             -re {\(y/N\)} { send "y\r"; exp_continue }
             -re {Select a} { send "\r"; exp_continue }
+            -re {Select role} { send "\r"; exp_continue }
             eof
           }
           set r [wait]

@@ -43,6 +43,30 @@ jobs:
           printf '%s\n' "$P8" > ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8
           echo "EXPO_ASC_API_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" >> "$GITHUB_ENV"
 
+      - name: App Store Connect のアプリの番号（ascAppId）を調べて eas.json に入れる
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 - <<'PY'
+          import json, os, time, urllib.request, jwt
+          key = open(os.environ["EXPO_ASC_API_KEY_PATH"]).read()
+          now = int(time.time())
+          token = jwt.encode({"iss": os.environ["ISSUER_ID"], "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"},
+                             key, algorithm="ES256", headers={"kid": os.environ["KEY_ID"], "typ": "JWT"})
+          req = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/apps?filter[bundleId]=com.makatomaker.koepacer",
+                                       headers={"Authorization": "Bearer " + token})
+          data = json.load(urllib.request.urlopen(req))["data"]
+          if not data:
+              raise SystemExit("App Store Connect にアプリが見つかりません（アプリを追加したか確かめてください）")
+          app_id = data[0]["id"]
+          print("ascAppId:", app_id)
+          eas = json.load(open("eas.json"))
+          eas.setdefault("submit", {}).setdefault("production", {}).setdefault("ios", {})["ascAppId"] = app_id
+          json.dump(eas, open("eas.json", "w"), indent=2)
+          PY
+
       - name: TestFlight に送る（最新のビルド）
         env:
           EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

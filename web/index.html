@@ -285,7 +285,7 @@ td{border-bottom:1px solid var(--hair)}
   </div>
 
   <div class="card" style="flex-direction:row;justify-content:space-between;align-items:baseline">
-    <span class="small">今の区間の目標ペース</span><span><span class="num" style="font-size:30px" id="paceNow">-</span> <span data-u="p">/km</span></span>
+    <span class="small" id="paceNowLab">今の区間の目標ペース</span><span><span class="num" style="font-size:30px" id="paceNow">-</span> <span data-u="p">/km</span></span>
   </div>
 
   <p class="note" id="pauseNote" style="display:none;text-align:center;font-weight:700">一時停止中（読み上げ・通知も止まっています）<br><span style="font-weight:400">「目標変更・終了」から再開できます</span></p>
@@ -322,6 +322,7 @@ td{border-bottom:1px solid var(--hair)}
     </div>
     <p class="sub" id="cOrig" style="margin:0">-</p>
     <p class="sub" id="cPreview">-</p>
+    <p class="sub" id="cEvenNote" style="margin:0"></p>
     <button class="big" type="button" id="cApply">この目標に変更する</button>
   </div>
   <div class="card">
@@ -837,10 +838,18 @@ td{border-bottom:1px solid var(--hair)}
     else{$('timeLab').textContent=tr('経過時間 ⇄ タップで切替','Elapsed ⇄ tap to switch'); $('timeVal').textContent=fmt(t,true);}
     var og=R.origGoal||R.goal; $('chip').innerHTML=raceLabel()+tr(' ・ 目標 ',' · Goal ')+fmt(R.goal,true)+(R.goal!==og?tr('（当初'+mins(R.goal-og)+'）',' ('+mins(R.goal-og)+')'):'')+'<br><span style="font-weight:400;color:var(--sub)">'+tr('ゴール予定時刻','Planned finish')+'</span> <span class="num" style="font-size:15px">'+clockAt(R.start+(R.pausedAt?Date.now()-R.pausedAt:0),R.goal/(R.speed||1))+'</span>'; $('cTime').textContent=fmt(t,true);
     $('speedTag').textContent=R.speed>1?tr('テスト：'+R.speed+'倍速','Test: '+R.speed+'x'):'';
-    (function(){var sg=R.seg; if(!sg||R.replanIdx!=null){ var ni2=-1; for(var z=0;z<R.times.length;z++){if(R.times[z]>t){ni2=z;break;}} if(ni2<0)ni2=R.times.length-1; var pk2=(R.times[ni2]-(ni2?R.times[ni2-1]:0))/(R.edges[ni2]-(ni2?R.edges[ni2-1]:0)); $('paceNow').textContent=fmt(pv(pk2)); return; }
+    (function(){var sg=R.seg; if(!sg||R.replanIdx!=null){ var ni2=-1; for(var z=0;z<R.times.length;z++){if(R.times[z]>t){ni2=z;break;}} if(ni2<0)ni2=R.times.length-1;
+        // 組み直しの起点をまたぐ区間は、起点の「もとの予定時刻」ではなく「実際に着いた時刻」から計算する（遅れの分だけ遅いペースに見えてしまうため）
+        var pKm=ni2?R.edges[ni2-1]:0, pT=ni2?R.times[ni2-1]:0;
+        var aT0=anchorTimeAt(pKm); if(aT0!=null)pT=aT0;
+        var pk2=(R.times[ni2]-pT)/(R.edges[ni2]-pKm);
+        $('paceNow').textContent=fmt(pv(pk2));
+        $('paceNowLab').textContent=tr('ゴールまでの目標ペース','Target pace to the finish');
+        return; }
       var tt=0, idx=sg.edges.length-1; for(var q=0;q<sg.edges.length;q++){tt+=sg.lens[q]*sg.paces[q]; if(t<tt){idx=q;break;}}
       var cur=sg.paces[idx], nx=sg.paces[idx+1];
-      $('paceNow').textContent=fmt(pv(cur))+(nx!=null&&Math.round(nx)!==Math.round(cur)?tr('  → 次 ','  → next ')+fmt(pv(nx)):'');})();
+      $('paceNow').textContent=fmt(pv(cur))+(nx!=null&&Math.round(nx)!==Math.round(cur)?tr('  → 次 ','  → next ')+fmt(pv(nx)):'');
+      $('paceNowLab').textContent=tr('今の区間の目標ペース','Target pace for this segment');})();
     // 予定位置
     var pk=Math.min(R.km,t/R.goal*R.km), pct=pk/R.km*100;
     $('trFill').style.width=pct+'%'; $('trDot').style.left=pct+'%'; $('trLab').style.left=pct+'%'; $('trLab').textContent=tr('予定 ','Plan ')+(pk/UK()).toFixed(1)+(isMi()?' mi':' km');
@@ -920,6 +929,10 @@ td{border-bottom:1px solid var(--hair)}
     if(lr>=0&&(R.replanIdx==null||lr>R.replanIdx)){aKm=R.edges[lr]; aT=R.rec[lr].t;}
     for(var i=0;i<R.edges.length-1;i++){ if(R.times[i]<=t&&R.edges[i]>aKm&&!R.rec[i]){ var off=(lr>=0&&(R.replanIdx==null||lr>R.replanIdx))?R.rec[lr].diff:0; if(R.edges[i]>aKm){aKm=R.edges[i]; aT=R.times[i]+off;} } }
     return {km:aKm,t:aT};}
+  // 目標を変えたときの組み直しの起点に、実際に着いた時刻があればそれを返す
+  // （予定表のその行だけ「もとの予定時刻」のまま残り、次の行との間隔が遅れの分だけ広く見えてしまうため）
+  function anchorTimeAt(km){var L=R&&R.replanAnchors; if(!L)return null;
+    for(var i=L.length-1;i>=0;i--)if(Math.abs(L[i].km-km)<1e-9)return L[i].t; return null;}
   function replanTimes(goal){var a=anchor(), t=elapsed(), per=(goal-a.t)/(R.km-a.km);
     return R.edges.map(function(e,i){return e>a.km?a.t+(e-a.km)*per:R.times[i];});}
   function openChange(){pendingGoal=R.goal; show('v-change'); renderChange(); renderPause();}
@@ -931,12 +944,17 @@ td{border-bottom:1px solid var(--hair)}
     for(var i=0;i<nt.length;i++){if(nt[i]>t){ni=i;break;}}
     var a=anchor(), per=(pendingGoal-a.t)/(R.km-a.km);
     $('cPreview').textContent=(pendingGoal===R.goal?tr('今の目標です。','This is the current goal. '):'')+(ni>=0?tr('次は'+(ni===R.edges.length-1?'ゴール':dU(R.edges[ni])+'予定地点')+' '+fmt(nt[ni],nt[ni]>=3600)+'（この先のペース '+(per>0?fmt(pv(per)):'-')+' '+pu()+'）','Next: '+(ni===R.edges.length-1?'finish':dU(R.edges[ni]))+' at '+fmt(nt[ni],nt[ni]>=3600)+' (pace from here '+(per>0?fmt(pv(per)):'-')+' '+pu()+')'):'');
-    renderChangeSched(nt,t);
+    $('cEvenNote').textContent=tr('目標を変えると、ここから先はゴールまで同じペースの予定に組み直されます。','Changing the goal rebuilds the rest of the plan at one even pace to the finish.')+(R.seg?tr('5kmごとに決めたペース配分は外れます。','Your 5 km pace adjustments are dropped.'):'');
+    renderChangeSched(nt,t,a);
     $('cApply').disabled=pendingGoal===R.goal; $('cApply').style.opacity=pendingGoal===R.goal?.4:1;}
   $('cMinus').addEventListener('click',function(){var a=anchor(); pendingGoal=Math.max(Math.ceil(a.t+(R.km-a.km)*120),pendingGoal-300); renderChange();});
   $('cPlus').addEventListener('click',function(){pendingGoal=Math.min(48*3600,pendingGoal+300); renderChange();});
   $('cApply').addEventListener('click',function(){if(pendingGoal===R.goal)return; var t=elapsed();
+    var a0=anchor(); // 組み直しの起点。R.times を書き換える前に取っておく（区間ペースと予定表の計算に使う）
     R.times=replanTimes(pendingGoal);
+    if(!R.replanAnchors)R.replanAnchors=[];
+    R.replanAnchors=R.replanAnchors.filter(function(x){return Math.abs(x.km-a0.km)>=1e-9;});
+    R.replanAnchors.push({km:a0.km,t:a0.t});
     if(!R.changes)R.changes=[]; if(!R.origGoal)R.origGoal=R.goal;
     var ci=-1; for(var j=0;j<R.times.length;j++)if(R.times[j]<=t)ci=j;
     R.changes.push({t:t,from:R.goal,to:pendingGoal,km:ci>=0?R.edges[ci]:0});
@@ -944,11 +962,16 @@ td{border-bottom:1px solid var(--hair)}
     for(var i=0;i<R.times.length;i++){ if(R.times[i]<=t)R.said[i]=1; else delete R.said[i]; }
     save(); say(goalTxt(dd,R.goal)); show('v-run'); tick();});
   // 目標変更画面の予定表：まだ変更していなければ今の予定、−5分／＋5分を押したら変更後の予定
-  function renderChangeSched(nt,t){var base=R.start+(R.pausedAt?Date.now()-R.pausedAt:0), rows='', ni=-1, pend=pendingGoal!==R.goal;
+  function renderChangeSched(nt,t,a){var base=R.start+(R.pausedAt?Date.now()-R.pausedAt:0), rows='', ni=-1, pend=pendingGoal!==R.goal;
     rows+='<tr style="opacity:.45"><td>'+tr('スタート','Start')+'</td><td class="r num" style="font-size:17px">0:00</td><td class="r num" style="font-size:17px">'+clockAt(base,0,true)+'</td></tr>';
-    for(var i=0;i<nt.length;i++){var last=i===R.edges.length-1, passed=nt[i]<=t; if(!passed&&ni<0)ni=i;
+    for(var i=0;i<nt.length;i++){var last=i===R.edges.length-1;
+      // 組み直しの起点の行は、もとの予定時刻ではなく実際に着いた時刻（この先の予定はここを起点に組み直すため）
+      var tv=nt[i], aT1=anchorTimeAt(R.edges[i]);
+      if(aT1!=null)tv=aT1;
+      if(a&&Math.abs(R.edges[i]-a.km)<1e-9)tv=a.t;
+      var passed=tv<=t; if(!passed&&ni<0)ni=i;
       var rc=R.rec[i], st=passed?'opacity:.45':(i===ni?'font-weight:900;color:var(--accent)':'');
-      rows+='<tr style="'+st+'"'+(i===ni?' id="cSchedNext"':'')+'><td>'+(last?tr('ゴール','Finish'):dU(R.edges[i]))+(rc?' <span class="small">'+tr('（申告 ','(reported ')+(rc.diff>=1?'+':rc.diff<=-1?'−':'±')+fmt(rc.diff)+tr('）',')')+'</span>':'')+'</td><td class="r num" style="font-size:17px">'+fmt(nt[i],nt[i]>=3600)+'</td><td class="r num" style="font-size:17px">'+((!isPro()&&!last)?'<span class="lockc" data-pro="sched">🔒</span>':clockAt(base,nt[i]/(R.speed||1),true))+'</td></tr>';}
+      rows+='<tr style="'+st+'"'+(i===ni?' id="cSchedNext"':'')+'><td>'+(last?tr('ゴール','Finish'):dU(R.edges[i]))+(rc?' <span class="small">'+tr('（申告 ','(reported ')+(rc.diff>=1?'+':rc.diff<=-1?'−':'±')+fmt(rc.diff)+tr('）',')')+'</span>':'')+'</td><td class="r num" style="font-size:17px">'+fmt(tv,tv>=3600)+'</td><td class="r num" style="font-size:17px">'+((!isPro()&&!last)?'<span class="lockc" data-pro="sched">🔒</span>':clockAt(base,tv/(R.speed||1),true))+'</td></tr>';}
     $('cSchedBody').innerHTML=rows;
     $('cSchedH').textContent=pend?tr('変更後の読み上げの予定','Schedule after the change'):tr('読み上げの予定','Call schedule');
     $('cSchedNote').textContent=(pend?tr('「この目標に変更する」を押すと、この予定になります。','Tap "Change to this goal" to use this schedule. '):tr('今の予定です。','Current schedule. '))+tr('到着予定時刻は、スタートした時刻から計算しています（関門の確認に）','Arrival times are counted from your actual start (handy for cutoffs)');

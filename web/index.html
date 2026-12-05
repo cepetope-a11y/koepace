@@ -44,6 +44,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{font-size:11px;color:var(--sub);font-weight:700;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
 td{padding:7px 4px;border-bottom:1px solid #2B3544}
 td.r,th.r{text-align:right}
+td.chgnote{background:rgba(245,158,11,.12);color:var(--slow);font-size:12px;font-weight:700;line-height:1.4;padding:7px 6px}
 .tablebox{max-height:280px;overflow:auto;border-radius:10px}
 .tablebox thead th{position:sticky;top:0;z-index:1;background:#101828}
 [data-theme=light] .tablebox thead th{background:#EDEAE5}
@@ -957,7 +958,7 @@ td{border-bottom:1px solid var(--hair)}
     R.replanAnchors.push({km:a0.km,t:a0.t});
     if(!R.changes)R.changes=[]; if(!R.origGoal)R.origGoal=R.goal;
     var ci=-1; for(var j=0;j<R.times.length;j++)if(R.times[j]<=t)ci=j;
-    R.changes.push({t:t,from:R.goal,to:pendingGoal,km:ci>=0?R.edges[ci]:0});
+    R.changes.push({t:t,from:R.goal,to:pendingGoal,km:ci>=0?R.edges[ci]:0,a:a0.km});
     var dd=pendingGoal-R.goal; R.goal=pendingGoal; R.replanIdx=lastRecorded();
     for(var i=0;i<R.times.length;i++){ if(R.times[i]<=t)R.said[i]=1; else delete R.said[i]; }
     save(); say(goalTxt(dd,R.goal)); show('v-run'); tick();});
@@ -994,10 +995,18 @@ td{border-bottom:1px solid var(--hair)}
     try{if(wakeLock)wakeLock.release();}catch(e){}
     renderResult(); say(endTxt()); show('v-result');}
   function renderResult(){if(!R)return; var rows='', lastD=null;
+    // 目標を変えた地点ごとにまとめる（同じ地点で2回変えたら1行にする）
+    var chAt=[]; (R.changes||[]).forEach(function(c){var ak=c.a==null?c.km:c.a;
+      if(!(ak>0)){chAt=[]; return;} // 起点がスタートなら予定は全部組み直されるので、それまでの印は消す
+      var g=null; for(var j=0;j<chAt.length;j++)if(Math.abs(chAt[j].km-ak)<1e-9)g=chAt[j];
+      if(g){g.to=c.to; g.n++;} else chAt.push({km:ak,from:c.from,to:c.to,n:1});});
     R.edges.forEach(function(e,i){var r=R.rec[i], last=i===R.edges.length-1;
       if(r)lastD=r.diff;
       var dc=r?(r.diff>=1?'var(--slow)':r.diff<=-1?'var(--fast)':'var(--ok)'):'var(--dim)';
-      rows+='<tr><td>'+(last?tr('ゴール','Finish'):dU(e))+'</td><td class="r num" style="font-size:17px;color:var(--sub)">'+fmt(R.times[i],R.times[i]>=3600)+'</td><td class="r num" style="font-size:17px">'+(r?fmt(r.t,r.t>=3600):'-')+'</td><td class="r num" style="font-size:17px;color:'+dc+'">'+(r?((r.diff>=1?'+':r.diff<=-1?'−':'±')+fmt(r.diff)):tr('申告なし','—'))+'</td></tr>';});
+      rows+='<tr><td>'+(last?tr('ゴール','Finish'):dU(e))+'</td><td class="r num" style="font-size:17px;color:var(--sub)">'+fmt(R.times[i],R.times[i]>=3600)+'</td><td class="r num" style="font-size:17px">'+(r?fmt(r.t,r.t>=3600):'-')+'</td><td class="r num" style="font-size:17px;color:'+dc+'">'+(r?((r.diff>=1?'+':r.diff<=-1?'−':'±')+fmt(r.diff)):tr('申告なし','—'))+'</td></tr>';
+      // 目標を変えた地点のあとは「予定」が組み直されて飛ぶので、その理由をその場に挟む
+      chAt.forEach(function(c){if(Math.abs(c.km-e)>=1e-9)return;
+        rows+='<tr><td colspan="4" class="chgnote">'+tr('⤵ ここで目標を ','⤵ Goal changed by ')+mins(c.to-c.from)+(c.n>1?tr('（'+c.n+'回）','  ('+c.n+' times)'):'')+tr('（','  (')+fmt(c.from,true)+' → '+fmt(c.to,true)+tr('）。この下の「予定」は、ここから組み直したものです',').  "Plan" below is rebuilt from here')+'</td></tr>';});});
     var og=R.origGoal||R.goal, ch=R.changes||[];
     if(ch.length){var h='<h2>'+tr('目標の変更','Goal changes')+'</h2><p class="sub" style="margin:0">'+tr('当初 ','Original ')+fmt(og,true)+tr(' → 最終 ',' → final ')+fmt(R.goal,true)+'（<b style="color:'+(R.goal>og?'var(--slow)':'var(--fast)')+'">'+mins(R.goal-og)+'</b>）</p>';
       ch.forEach(function(c){h+='<p class="small" style="margin:0">'+fmt(c.t,true)+'（'+(c.km?tr(dU(c.km)+'予定地点のあと','after '+dU(c.km)):tr('スタート直後','right after start'))+'）'+fmt(c.from,true)+' → '+fmt(c.to,true)+'（'+mins(c.to-c.from)+'）</p>';});

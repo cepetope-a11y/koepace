@@ -944,7 +944,7 @@ td{border-bottom:1px solid var(--hair)}
     $('cOrig').textContent=tr('当初の目標 '+fmt(og,true)+' ／ 変更すると当初から '+mins(pendingGoal-og),'Original goal '+fmt(og,true)+' / after change: '+mins(pendingGoal-og)+' vs original'); var t=elapsed(), nt=replanTimes(pendingGoal), ni=-1;
     for(var i=0;i<nt.length;i++){if(nt[i]>t){ni=i;break;}}
     var a=anchor(), per=(pendingGoal-a.t)/(R.km-a.km);
-    $('cPreview').textContent=(pendingGoal===R.goal?tr('今の目標です。','This is the current goal. '):'')+(ni>=0?tr('次は'+(ni===R.edges.length-1?'ゴール':dU(R.edges[ni])+'予定地点')+' '+fmt(nt[ni],nt[ni]>=3600)+'（この先のペース '+(per>0?fmt(pv(per)):'-')+' '+pu()+'）','Next: '+(ni===R.edges.length-1?'finish':dU(R.edges[ni]))+' at '+fmt(nt[ni],nt[ni]>=3600)+' (pace from here '+(per>0?fmt(pv(per)):'-')+' '+pu()+')'):'');
+    $('cPreview').textContent=(pendingGoal===R.goal?tr('今の目標です。','This is the current goal. '):'')+(ni>=0?tr('次の'+(ni===R.edges.length-1?'ゴール':dU(R.edges[ni])+'予定地点')+'は '+fmt(nt[ni],nt[ni]>=3600)+' までに（この先のペース '+(per>0?fmt(pv(per)):'-')+' '+pu()+'）','Next: '+(ni===R.edges.length-1?'finish':dU(R.edges[ni]))+' by '+fmt(nt[ni],nt[ni]>=3600)+' (pace from here '+(per>0?fmt(pv(per)):'-')+' '+pu()+')'):'');
     $('cEvenNote').textContent=tr('目標を変えると、ここから先はゴールまで同じペースの予定に組み直されます。','Changing the goal rebuilds the rest of the plan at one even pace to the finish.')+(R.seg?tr('5kmごとに決めたペース配分は外れます。','Your 5 km pace adjustments are dropped.'):'');
     renderChangeSched(nt,t,a);
     $('cApply').disabled=pendingGoal===R.goal; $('cApply').style.opacity=pendingGoal===R.goal?.4:1;}
@@ -974,8 +974,9 @@ td{border-bottom:1px solid var(--hair)}
       var rc=R.rec[i], st=passed?'opacity:.45':(i===ni?'font-weight:900;color:var(--accent)':'');
       rows+='<tr style="'+st+'"'+(i===ni?' id="cSchedNext"':'')+'><td>'+(last?tr('ゴール','Finish'):dU(R.edges[i]))+(rc?' <span class="small">'+tr('（申告 ','(reported ')+(rc.diff>=1?'+':rc.diff<=-1?'−':'±')+fmt(rc.diff)+tr('）',')')+'</span>':'')+'</td><td class="r num" style="font-size:17px">'+fmt(tv,tv>=3600)+'</td><td class="r num" style="font-size:17px">'+((!isPro()&&!last)?'<span class="lockc" data-pro="sched">🔒</span>':clockAt(base,tv/(R.speed||1),true))+'</td></tr>';}
     $('cSchedBody').innerHTML=rows;
-    $('cSchedH').textContent=pend?tr('変更後の読み上げの予定','Schedule after the change'):tr('読み上げの予定','Call schedule');
-    $('cSchedNote').textContent=(pend?tr('「この目標に変更する」を押すと、この予定になります。','Tap "Change to this goal" to use this schedule. '):tr('今の予定です。','Current schedule. '))+tr('到着予定時刻は、スタートした時刻から計算しています（関門の確認に）','Arrival times are counted from your actual start (handy for cutoffs)');
+    $('cSchedH').textContent=pend?tr('変更後の読み上げの予定','Schedule after the change'):tr('この先の予定（今の目標に間に合わせる場合）','Plan ahead (to still make your goal)');
+    $('cSchedNote').textContent=pend?tr('「この目標に変更する」を押すと、この予定になります。到着予定時刻は、スタートした時刻から計算しています（関門の確認に）','Tap "Change to this goal" to use this schedule. Arrival times are counted from your actual start (handy for cutoffs)')
+      :tr('この時刻に着けば、今の目標に間に合います。声はもとの予定の時刻に鳴るので、遅れや貯金があるとこの表とはずれます。到着予定時刻は、スタートした時刻から計算しています（関門の確認に。取り戻せた場合の予想なので、やや甘めに出ます）','Reach these times and you still make your goal. The voice calls at the original planned times, so the two differ when you are behind or ahead. Arrival times are counted from your actual start (handy for cutoffs — they assume you catch up, so they run a little optimistic)');
     var nx=$('cSchedNext'), bx=$('cSchedBox'); if(nx&&bx)bx.scrollTop=Math.max(0,nx.offsetTop-80);}
   function renderPause(){if(!R)return; $('pauseBtn').textContent=R.pausedAt?tr('再開する','Resume'):tr('一時停止','Pause'); renderPauseUI();}
   // 一時停止中だと一目で分かるようにする（走行中の帯・大きな時間の色・「目標変更・終了」の見出し）

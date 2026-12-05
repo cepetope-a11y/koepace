@@ -58,6 +58,11 @@ td.r,th.r{text-align:right}
 .top{display:flex;justify-content:space-between;align-items:center}
 .chip{font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card)}
 .timebtn{border:none;background:transparent;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:0}
+/* 一時停止中だと一目で分かるように（走行中の画面の一番上に出す） */
+.pausebar{display:none;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:var(--slow);color:#1A1208;text-align:center;font-weight:900;line-height:1.35;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.pausebar .pb1{font-size:18px;letter-spacing:.04em}
+.pausebar .pb2{display:block;font-size:12px;font-weight:700;opacity:.85;margin-top:2px}
+body.ispaused .timebtn .val{color:var(--slow)}
 .timebtn .lab{font-size:12px;color:var(--sub)}
 .timebtn .val{font-size:64px;line-height:1}
 .track{position:relative;height:12px;border-radius:6px;background:var(--line);margin:18px 6px 4px}
@@ -260,6 +265,7 @@ td{border-bottom:1px solid var(--hair)}
 <section id="v-run" class="view" aria-labelledby="t-run">
   <h2 id="t-run" class="sr">走行中</h2>
   <div class="top"><span class="chip" id="chip" style="border-radius:18px;line-height:1.5">-</span><span style="display:flex;align-items:center;gap:8px"><span class="small" id="speedTag"></span><button class="gear" type="button" data-open-settings aria-label="設定"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></span></div>
+  <div class="pausebar" id="pauseBar"><span class="pb1" id="pauseBar1"></span><span class="pb2" id="pauseBar2"></span></div>
   <button class="timebtn" type="button" id="timeToggle" aria-label="経過時間と残り時間を切り替え">
     <span class="lab" id="timeLab">経過時間 ⇄ タップで切替</span>
     <span class="val num" id="timeVal">0:00:00</span>
@@ -298,13 +304,13 @@ td{border-bottom:1px solid var(--hair)}
     <button class="undo" type="button" id="undoBtn">取り消す（あと<span id="undoLeft">8</span>秒）</button>
   </div>
 
-  <button class="ghost hold" type="button" id="setBtn" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0"><div class="bar" id="setBar" style="background:var(--sel)"></div><span style="font-size:16px;font-weight:900">目標変更・終了</span><span style="font-size:11px;color:var(--sub)">長押しで開く ・ 計測は止まりません</span></button>
+  <button class="ghost hold" type="button" id="setBtn" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0"><div class="bar" id="setBar" style="background:var(--sel)"></div><span style="font-size:16px;font-weight:900">目標変更・終了</span><span style="font-size:11px;color:var(--sub)" id="setBtnSub">長押しで開く ・ 計測は止まりません</span></button>
   <p class="note" id="wakeNote" style="display:none">この端末では画面の自動消灯を止められませんでした。画面が消えないよう、端末の設定で自動ロックの時間を長くしてください。</p>
 </section>
 
 <!-- レース中の設定変更 -->
 <section id="v-change" class="view" aria-labelledby="t-change">
-  <div class="top"><span class="chip" style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:5px;background:var(--ok)"></span>計測中 タイマーは止まりません</span></div>
+  <div class="top"><span class="chip" style="display:flex;align-items:center;gap:6px"><span id="cStateDot" style="width:10px;height:10px;border-radius:5px;background:var(--ok)"></span><span id="cStateTxt"></span></span></div>
   <div class="num" style="font-size:44px;line-height:1" id="cTime">0:00:00</div>
   <h1 id="t-change">目標変更・終了</h1>
   <div class="card">
@@ -773,7 +779,7 @@ td{border-bottom:1px solid var(--hair)}
   $('devFreeSw').addEventListener('click',function(){PRO.devFree=!PRO.devFree; proChanged();});
 
   /* ---------- 画面切り替え ---------- */
-  function show(id){['v-setup','v-ready','v-run','v-change','v-result'].forEach(function(v){$(v).classList.toggle('on',v===id);}); document.documentElement.dataset.view=id; window.scrollTo(0,0);}
+  function show(id){['v-setup','v-ready','v-run','v-change','v-result'].forEach(function(v){$(v).classList.toggle('on',v===id);}); document.documentElement.dataset.view=id; window.scrollTo(0,0); renderPauseUI();}
   function openReady(){var p=plan(); $('rChip').textContent=tr(dist().label,dist().en)+tr(' ・ 目標 ',' · Goal ')+fmt(S.goal,true);
     $('rPace').textContent=tr('平均 ','Avg ')+fmt(pv(p.goal/p.km))+' '+pu(); $('rFirstKm').textContent=dB(p.edges[0]); $('rFirstT').textContent=fmt(p.times[0],p.times[0]>=3600); show('v-ready'); renderGun();
     try{speechSynthesis.getVoices();}catch(e){} }
@@ -843,6 +849,7 @@ td{border-bottom:1px solid var(--hair)}
     else{$('nextKm').textContent=tr('ゴール','finish'); $('nextLeft').textContent='0:00'; $('trNext').style.display='none';}
     // 通過ボタン / 記録直後
     var locked=now<R.lockUntil, paused=!!R.pausedAt;
+    renderPauseUI();
     $('pauseNote').style.display=paused?'block':'none';
     if(paused){ $('passBtn').style.display='none'; $('shiftRow').style.display='none'; $('recPanel').classList.remove('on'); }
     else{
@@ -946,7 +953,15 @@ td{border-bottom:1px solid var(--hair)}
     $('cSchedH').textContent=pend?tr('変更後の読み上げの予定','Schedule after the change'):tr('読み上げの予定','Call schedule');
     $('cSchedNote').textContent=(pend?tr('「この目標に変更する」を押すと、この予定になります。','Tap "Change to this goal" to use this schedule. '):tr('今の予定です。','Current schedule. '))+tr('到着予定時刻は、スタートした時刻から計算しています（関門の確認に）','Arrival times are counted from your actual start (handy for cutoffs)');
     var nx=$('cSchedNext'), bx=$('cSchedBox'); if(nx&&bx)bx.scrollTop=Math.max(0,nx.offsetTop-80);}
-  function renderPause(){if(!R)return; $('pauseBtn').textContent=R.pausedAt?tr('再開する','Resume'):tr('一時停止','Pause');}
+  function renderPause(){if(!R)return; $('pauseBtn').textContent=R.pausedAt?tr('再開する','Resume'):tr('一時停止','Pause'); renderPauseUI();}
+  // 一時停止中だと一目で分かるようにする（走行中の帯・大きな時間の色・「目標変更・終了」の見出し）
+  function renderPauseUI(){var paused=!!(R&&!R.finished&&R.pausedAt);
+    document.body.classList.toggle('ispaused',paused);
+    $('pauseBar').style.display=paused?'block':'none';
+    if(paused){$('pauseBar1').textContent=tr('⏸ 一時停止中','⏸ Paused'); $('pauseBar2').textContent=tr('タイマーも読み上げも止まっています。「目標変更・終了」から再開できます','The timer and the voice calls are stopped. Resume from "Goal & end"');}
+    $('setBtnSub').textContent=paused?tr('長押しで開く ・ ここから再開できます','Hold to open · resume here'):tr('長押しで開く ・ 計測は止まりません','Hold to open · the timer keeps running');
+    $('cStateDot').style.background=paused?'var(--slow)':'var(--ok)';
+    $('cStateTxt').textContent=paused?tr('一時停止中 タイマーも読み上げも止まっています','Paused · the timer is stopped'):tr('計測中 タイマーは止まりません','Timing · the timer keeps running');}
   $('pauseBtn').addEventListener('click',function(){if(!R||R.finished)return; var now=Date.now();
     if(R.pausedAt){ var dt=now-R.pausedAt; R.start+=dt; if(R.lockUntil>R.pausedAt)R.lockUntil+=dt; delete R.pausedAt; R.pauses=(R.pauses||0)+dt; save(); say(resumeTxt()); show('v-run'); tick(); }
     else{ R.pausedAt=now; save(); say(pauseTxt()); renderPause(); }});

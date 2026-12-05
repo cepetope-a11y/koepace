@@ -976,7 +976,7 @@ td{border-bottom:1px solid var(--hair)}
     $('cSchedBody').innerHTML=rows;
     $('cSchedH').textContent=pend?tr('変更後の読み上げの予定','Schedule after the change'):tr('この先の予定（今の目標に間に合わせる場合）','Plan ahead (to still make your goal)');
     $('cSchedNote').textContent=pend?tr('「この目標に変更する」を押すと、この予定になります。到着予定時刻は、スタートした時刻から計算しています（関門の確認に）','Tap "Change to this goal" to use this schedule. Arrival times are counted from your actual start (handy for cutoffs)')
-      :tr('この時刻に着けば、今の目標に間に合います。声はもとの予定の時刻に鳴るので、遅れや貯金があるとこの表とはずれます。到着予定時刻は、スタートした時刻から計算しています（関門の確認に。取り戻せた場合の予想なので、やや甘めに出ます）','Reach these times and you still make your goal. The voice calls at the original planned times, so the two differ when you are behind or ahead. Arrival times are counted from your actual start (handy for cutoffs — they assume you catch up, so they run a little optimistic)');
+      :tr('この時刻に着けば、今の目標に間に合います（これから「この先のペース」で走れた場合の時刻です）。声はもとの予定の時刻に鳴るので、遅れや貯金があるとこの表とはずれます。到着予定時刻は、スタートした時刻から計算しています（関門の確認に）','Reach these times and you still make your goal (they assume you run the pace shown above from here). The voice calls at the original planned times, so the two differ when you are behind or ahead. Arrival times are counted from your actual start (handy for cutoffs)');
     var nx=$('cSchedNext'), bx=$('cSchedBox'); if(nx&&bx)bx.scrollTop=Math.max(0,nx.offsetTop-80);}
   function renderPause(){if(!R)return; $('pauseBtn').textContent=R.pausedAt?tr('再開する','Resume'):tr('一時停止','Pause'); renderPauseUI();}
   // 一時停止中だと一目で分かるようにする（走行中の帯・大きな時間の色・「目標変更・終了」の見出し）

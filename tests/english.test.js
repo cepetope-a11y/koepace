@@ -8,7 +8,7 @@ async function check(name){const r=await p.evaluate(()=>{const out=[]; const w=d
     const vis=el.offsetParent!==null||getComputedStyle(el).position==='fixed'; if(/[ぁ-んァ-ン一-龥]/.test(n.nodeValue)&&vis)out.push(n.nodeValue.trim().slice(0,60));}
   document.querySelectorAll('[aria-label]').forEach(e=>{if(/[ぁ-んァ-ン一-龥]/.test(e.getAttribute('aria-label')))out.push('aria:'+e.getAttribute('aria-label'));});
   return out;}); const bad=r.filter(x=>x!=='日本語'); if(bad.length){fails++; console.log('NG:',name,bad);} }
-await p.goto('file://'+require('path').join(__dirname,'..','web','index.html')); await p.waitForTimeout(300);
+await p.goto('file://'+require('path').join(__dirname,'..','web','.test-index.html')); await p.waitForTimeout(300);
 await check('setup');
 await p.click('#v-setup [data-open-settings]'); await check('settings'); await p.click('#closeSettings2');
 await p.click('#toReady'); await p.waitForTimeout(200); await check('ready');

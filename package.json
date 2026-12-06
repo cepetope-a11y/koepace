@@ -20,7 +20,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "node scripts/build-web.js",
-    "test": "node tests/calc.test.js && node tests/replan.test.js && node tests/input.test.js && node tests/notify.test.js && node tests/pause.test.js && node tests/english.test.js && node tests/pro.test.js"
+    "test": "node tests/mk-test-page.js && node tests/calc.test.js && node tests/replan.test.js && node tests/input.test.js && node tests/notify.test.js && node tests/pause.test.js && node tests/english.test.js && node tests/pro.test.js"
   },
   "private": true
 }

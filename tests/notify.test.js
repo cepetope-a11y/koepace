@@ -9,7 +9,7 @@ const toSec = (s) => { const p = s.split(':').map(Number); return p.length === 3
     const pg = await b.newPage({ viewport: { width: 420, height: 900 }, locale: 'ja-JP' });
     pg.on('pageerror', e => { fails++; console.log('ERR', e.message); });
     await pg.addInitScript(() => { window.__m = []; window.ReactNativeWebView = { postMessage: (s) => window.__m.push(JSON.parse(s)) }; });
-    await pg.goto('file://' + path.join(__dirname, '..', 'web', 'index.html'));
+    await pg.goto('file://' + path.join(__dirname, '..', 'web', '.test-index.html'));
     await pg.click(`#distPills button:has-text("${dist}")`);
     await pg.click(`#intPills button:has-text("${interval}")`);
     await pg.click(`#profPills button:has-text("${profile}")`);

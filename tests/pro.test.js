@@ -1,6 +1,6 @@
 // Pro（有料版）と無料版の線引きの確認（node tests/pro.test.js）
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
-const URL='file://'+require('path').join(__dirname,'..','web','index.html');
+const URL='file://'+require('path').join(__dirname,'..','web','.test-index.html');
 let fails=0, n=0; function ok(c,m){n++; if(!c){fails++; console.log('NG:',m);}}
 (async()=>{const b=await chromium.launch();
 async function page(init,opt){const p=await b.newPage(Object.assign({viewport:{width:400,height:860},locale:'ja-JP',timezoneId:'Asia/Tokyo'},opt||{}));

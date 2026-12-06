@@ -5,7 +5,7 @@ let fails = 0, checks = 0; const ok = (c, m) => { checks++; if (!c) { fails++; c
 (async () => {
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 420, height: 900 }, locale: 'ja-JP' });
   pg.on('pageerror', e => { fails++; console.log('ERR', e.message); });
-  await pg.goto('file://' + path.join(__dirname, '..', 'web', 'index.html'));
+  await pg.goto('file://' + path.join(__dirname, '..', 'web', '.test-index.html'));
   // 距離：その他で120km・250km
   await pg.click('#distPills button:has-text("その他")');
   await pg.fill('#kmInput', '120'); await pg.press('#kmInput', 'Tab');

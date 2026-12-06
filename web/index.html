@@ -480,7 +480,7 @@ td{border-bottom:1px solid var(--hair)}
   var S={dist:'full',customKm:30,goal:14400,interval:5,speed:1,voice:true,lock:true,notify:true,chime:true,theme:'auto',profile:'even',adj:{}};
   var R=null; // race
   // Pro（有料版・買い切り）。テスト版はすべての機能が使える（開発者用の「無料版で見る」で無料版を確かめる）
-  var PRO_TEST_UNLOCK=true, PROKEY='koePro';
+  var PRO_TEST_UNLOCK=false, PROKEY='koePro';
   var PRO={bought:false,devFree:false,dev:false,price:'',ready:false,busy:false};
   try{var pro0=JSON.parse(localStorage.getItem(PROKEY)||'null'); if(pro0){PRO.bought=!!pro0.bought; PRO.devFree=!!pro0.devFree; PRO.dev=!!pro0.dev;}}catch(e){}
   function saveProState(){try{localStorage.setItem(PROKEY,JSON.stringify({bought:PRO.bought,devFree:PRO.devFree,dev:PRO.dev}));}catch(e){}}

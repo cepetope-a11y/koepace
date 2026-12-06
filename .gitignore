@@ -5,3 +5,4 @@ dist/
 /ios/
 *.log
 .env*
+web/.test-index.html

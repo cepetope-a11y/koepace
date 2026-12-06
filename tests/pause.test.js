@@ -6,7 +6,7 @@ let fails = 0, checks = 0; const ok = (c, m) => { checks++; if (!c) { fails++; c
   const b = await chromium.launch(); const pg = await b.newPage({ viewport: { width: 420, height: 900 }, locale: 'ja-JP' });
   pg.on('pageerror', e => { fails++; console.log('ERR', e.message); });
   await pg.addInitScript(() => { window.__m = []; window.ReactNativeWebView = { postMessage: (s) => window.__m.push(JSON.parse(s)) }; });
-  await pg.goto('file://' + path.join(__dirname, '..', 'web', 'index.html'));
+  await pg.goto('file://' + path.join(__dirname, '..', 'web', '.test-index.html'));
   await pg.click('#toReady'); await pg.click('#startBtn'); await pg.waitForTimeout(300);
   const st = () => pg.evaluate(() => JSON.parse(localStorage.getItem('paceProtoV1')).R);
   const last = async () => (await pg.evaluate(() => window.__m)).filter(x => x.type === 'schedule').pop();
